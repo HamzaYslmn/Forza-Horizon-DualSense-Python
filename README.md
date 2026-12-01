@@ -297,7 +297,7 @@ Built by **[HamzaYslmn](https://github.com/HamzaYslmn)**.
 
 ### 🤝 [Contributors](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
 
-- **[TiansuoLi](https://github.com/TiansuoLi)** — shift lights, ABS light and redline detection ([#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87)). Thank you!
+- **[TiansuoLi](https://github.com/TiansuoLi)** — shift lights, ABS light and redline detection ([#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87), in v2.0.0). Thank you!
 
 ### 💛 Sponsors
 
