@@ -46,8 +46,9 @@ class DSXClient:
     is_dsx = True  # the loop checks this instead of the class name
 
     def __init__(self, host="127.0.0.1", port=6969, startup_pulse_force=180, enable_startup_pulse=True):
-        self._port_source = "from DSX's port file" if published_port() else "from settings"
-        self._addr = (host, published_port() or port)
+        dsx_port = published_port()
+        self._port_source = "from DSX's port file" if dsx_port else "from settings"
+        self._addr = (host, dsx_port or port)
         self._sock = None
         self._lock = threading.Lock()
         self._pulse_force = startup_pulse_force
@@ -55,6 +56,7 @@ class DSXClient:
         self._last_packet = None
         self._last_send = self._last_answer = 0.0
         self._reported = set()  # diagnostic codes already logged
+        self.battery = None  # (percent, charging) as DSX reports it; DSX doesn't say if it's charging
         self._running = False
         self._sent = 0
 
@@ -119,7 +121,7 @@ class DSXClient:
         while self._running:
             try:
                 self._on_answer(self._sock.recv(65535))
-            except (socket.timeout, BlockingIOError):
+            except (TimeoutError, BlockingIOError):
                 pass
             except (OSError, AttributeError):  # closed, or Windows reports "port unreachable" as an error
                 time.sleep(0.5)
@@ -139,6 +141,8 @@ class DSXClient:
             answer = json.loads(data)
         except ValueError:
             return
+        if isinstance(answer.get("BatteryLevel"), int) and answer.get("isControllerConnected"):
+            self.battery = (answer["BatteryLevel"], False)
         for d in answer.get("Diagnostics") or []:
             code = d.get("Code", "")
             if code not in self._reported:

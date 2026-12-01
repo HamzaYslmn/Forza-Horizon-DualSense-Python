@@ -15,7 +15,6 @@ class Settings:
     udp_forward_to: str = "127.0.0.1:5301"    # host:port targets (comma-separated) when udp_forward is on
 
     # MARK: Pedal shared
-    pedal_value_max: int = 255                # raw pedal byte range. DO NOT CHANGE
     wall_zones: int = 2                       # firmware end-wall depth; 1=top zone only, 9=full travel
 
     # MARK: L2 brake resistance
@@ -64,8 +63,8 @@ class Settings:
     rev_limit_hold_ms: float = 120.0          # min on-time per trigger
 
     # MARK: R2 wheelspin buzz
-    # `wheelspin_amp` is the tarmac reference. Off-road / water amps scale off it
-    # (water 0.5x, dirt 1.5x, gravel 2x). Surface freqs are fixed in code.
+    # `wheelspin_amp` is the tarmac strength; dirt plays 2x, gravel 3x, water a fixed faint buzz.
+    # Surface frequencies are fixed in code (forzahorizon/trigger_effects.py).
     enable_wheelspin_buzz: bool = True
     wheelspin_amp: int = 3
 
@@ -102,6 +101,10 @@ class Settings:
     # Soft lock: falls back to first-found if the locked one is missing.
     # USB and BT report different serials for the same controller.
     controller_lock_serial: str = ""
+
+    # MARK: Haptics (USB and Bluetooth): the game's sound (the engine) on the controller's actuators
+    enable_haptics: bool = False              # global: the Default profile's reset must not switch it off
+    haptics_engine_gain: int = 100            # % of the captured sound; the speaker volume doesn't change it
 
     # MARK: System - updates
     check_for_updates: bool = False           # ZUV loader checks GitHub for a new release at launch

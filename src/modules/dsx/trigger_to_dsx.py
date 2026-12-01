@@ -55,18 +55,8 @@ T_RIGHT = 2
 _warned: set[int] = set()
 
 
-def _u8(v):
-    return max(0, min(255, int(v)))
-
-
 def _instr(trigger, mode, *values):
     return {"type": TRIGGER_UPDATE, "parameters": [0, trigger, mode, *values]}
-
-
-def _custom(trigger, ctv_mode, *vals):
-    """CustomTriggerValue: ctv_mode + 7 raw 0-255 bytes (zero-padded)."""
-    b = [_u8(v) for v in vals] + [0] * 7
-    return _instr(trigger, TM_CUSTOM, ctv_mode, *b[:7])
 
 
 def _unpack_zones(p):
@@ -84,21 +74,18 @@ def _frame_to_instr(frame, trigger):
         return _instr(trigger, TM_OFF)
 
     if mode == M_RIGID:                        # uniform resistance, raw force
-        return _custom(trigger, CTV_RIGID, p[0], p[1]) if p[1] else _instr(trigger, TM_OFF)
+        # CustomTriggerValue: mode + 7 bytes
+        return _instr(trigger, TM_CUSTOM, CTV_RIGID, p[0], p[1], 0, 0, 0, 0, 0) if p[1] else _instr(trigger, TM_OFF)
 
     if mode == M_RIGID_ZONES:                  # per-region resistance (walls, ramps)
         zones = _unpack_zones(p)
         return _instr(trigger, TM_FEEDBACK, *zones) if any(zones) else _instr(trigger, TM_OFF)
 
     if mode == M_VIBRATE:                      # buzz: ABS, rev, wheelspin, idle
-        return _instr(trigger, TM_VIBRATE, _u8(p[0])) if p[1] else _instr(trigger, TM_OFF)
+        return _instr(trigger, TM_VIBRATE, p[0]) if p[1] else _instr(trigger, TM_OFF)
 
     if mode == M_VIBRATE_ZONES:                # gear-shift kick: 0 Hz sustained push
-        zones = _unpack_zones(p)
-        if not any(zones):
-            return _instr(trigger, TM_OFF)
-        freq = p[8] if len(p) > 8 else 0       # 0 = firmware sustained kick
-        return _instr(trigger, TM_VIBRATE, _u8(freq))
+        return _instr(trigger, TM_VIBRATE, p[8])  # 0 Hz = firmware sustained kick
 
     if mode not in _warned:
         _warned.add(mode)

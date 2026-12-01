@@ -8,7 +8,8 @@ from textual.widgets import Button, Input, Label, ListItem, ListView, Log, Radio
 
 from lang import available, t
 from modules.config import paths, preferences, profiles
-from modules.config.schema import RANGES, SETTING_SECTIONS, SYSTEM_SECTIONS, TRIGGER_CONTROLS, TYPED_ONLY
+from modules.config.schema import (CONTROL_SECTIONS, RANGES, SETTING_SECTIONS, SYSTEM_SECTIONS, TRIGGER_CONTROLS,
+                                   TYPED_ONLY)
 from modules.dualsense import find_controllers, is_bluetooth
 
 from .widgets import RangeSlider
@@ -21,19 +22,13 @@ def as_text(v):
 
 
 def _parse(raw, current):
-    """Typed text as the setting's type; ValueError if it isn't one."""
-    if isinstance(current, bool):
-        return raw.lower() in ("1", "true", "yes", "on")
+    """Typed text as the setting's type (int, float or text); ValueError if it isn't one."""
     if isinstance(current, int):
         return int(float(raw))
     return float(raw) if isinstance(current, float) else raw
 
 
 class ControlsTab(VerticalScroll):
-    def __init__(self, settings):
-        super().__init__()
-        self.settings = settings
-
     def compose(self) -> ComposeResult:
         with Horizontal(classes="grid"):
             for title, toggles in TRIGGER_CONTROLS:
@@ -41,8 +36,15 @@ class ControlsTab(VerticalScroll):
                     yield Label(t(title), classes="section")
                     for attr, label in toggles:
                         with Horizontal(classes="row"):
-                            yield Switch(value=getattr(self.settings, attr), id=attr)
+                            yield Switch(value=getattr(self.app.settings, attr), id=attr)
                             yield Label(t(label))
+        for section, fields in CONTROL_SECTIONS:
+            yield Label(t(section), classes="section")
+            for attr, label, _lo, _hi, hint in fields:
+                with Horizontal(classes="row"):
+                    yield Switch(value=getattr(self.app.settings, attr), id=attr)
+                    yield Label(t(label))
+                yield Label(t(hint), classes="hint")
 
     def on_switch_changed(self, event: Switch.Changed):
         if not self.app.loading:
@@ -54,15 +56,11 @@ class SettingsTab(VerticalScroll):
     """Sections of switches, sliders and boxes; the System tab is the same with other sections."""
     SECTIONS = SETTING_SECTIONS
 
-    def __init__(self, settings):
-        super().__init__()
-        self.settings = settings
-
     def compose(self) -> ComposeResult:
         for section, fields in self.SECTIONS:
             yield Label(t(section), classes="section")
             for attr, label, lo, hi, hint in fields:
-                value = getattr(self.settings, attr)
+                value = getattr(self.app.settings, attr)
                 with Horizontal(classes="row"):
                     if isinstance(value, bool):
                         yield Switch(value=value, id=attr)
@@ -90,7 +88,7 @@ class SettingsTab(VerticalScroll):
         if self.app.loading:
             return
         attr = event.slider.id.removeprefix("slider-")
-        new = round(event.value) if isinstance(getattr(self.settings, attr), int) else event.value
+        new = round(event.value) if isinstance(getattr(self.app.settings, attr), int) else event.value
         self.app.session.set(attr, new)
         self.query_one(f"#set-{attr}", Input).value = as_text(new)
 
@@ -105,7 +103,7 @@ class SettingsTab(VerticalScroll):
         if not (box.id or "").startswith("set-") or not box.value.strip():
             return
         attr = box.id.removeprefix("set-")
-        current = getattr(self.settings, attr)
+        current = getattr(self.app.settings, attr)
         try:
             new = _parse(box.value.strip(), current)
         except ValueError:
@@ -132,7 +130,7 @@ class SettingsTab(VerticalScroll):
         button.label = t("Click again to confirm reset") if self.reset_armed else t("Reset to defaults")
         if self.reset_armed:
             return
-        preferences.reset(self.settings)
+        preferences.reset(self.app.settings)
         self.app.reload_widgets()
         log.info("Settings reset to defaults.")
 
@@ -155,7 +153,7 @@ class SystemTab(SettingsTab):
                           "has nothing to control. Run the bundled .zuv.py to manage updates."), classes="hint")
         else:
             with Horizontal(classes="row"):
-                yield Switch(value=self.settings.check_for_updates, id="check_for_updates")
+                yield Switch(value=self.app.settings.check_for_updates, id="check_for_updates")
                 yield Label(t("Check for updates at launch"))
             yield Label(t("When off, ZUV will not prompt for updates on startup. "
                           "Toggle on and restart the app to check for a new release."), classes="hint")
@@ -165,16 +163,16 @@ class SystemTab(SettingsTab):
         self._show_dsx_state()
 
     def _show_dsx_state(self):
-        self.query_one("#controller-hid-section").display = not self.settings.use_dsx
-        self.query_one("#dsx-controller-note").display = self.settings.use_dsx
+        self.query_one("#controller-hid-section").display = not self.app.settings.use_dsx
+        self.query_one("#dsx-controller-note").display = self.app.settings.use_dsx
 
     async def on_show(self):
-        if not self.settings.use_dsx:
+        if not self.app.settings.use_dsx:
             await self._rescan()
 
     def _radio_buttons(self):
         attached = self.app.session.attached_serial()
-        lock = self.settings.controller_lock_serial
+        lock = self.app.settings.controller_lock_serial
         buttons = [RadioButton(t("Auto (first found)"), id="ctrl-auto", value=lock == "")]
         for i, d in enumerate(self._devices):  # ids by index: a serial can hold ':', which an id can't
             serial, transport = d.get("serial_number") or "", "BT" if is_bluetooth(d) else "USB"
@@ -215,10 +213,6 @@ class SystemTab(SettingsTab):
 
 
 class ProfilesTab(Vertical):
-    def __init__(self, settings):
-        super().__init__()
-        self.settings = settings
-
     def compose(self) -> ComposeResult:
         yield ListView(id="profile-list")
         with Horizontal(classes="buttons"):
@@ -263,14 +257,9 @@ class ProfilesTab(Vertical):
         return self.query_one(f"#{box_id}", Input)
 
     def _save(self):
-        name = self._input("profile-name").value.strip()
-        if not name:
-            log.warning("Profile name is empty.")
-            return
-        final = profiles.save_profile(name, self.settings)
-        self._input("profile-name").value = ""
-        self.refresh_list()
-        log.info("Saved profile: %s%s", final, " (renamed, name taken)" if final != name else "")
+        if profiles.save_profile(self._input("profile-name").value, self.app.settings):
+            self._input("profile-name").value = ""
+            self.refresh_list()
 
     def on_input_submitted(self, event: Input.Submitted):
         if event.input.id == "profile-name":
@@ -283,33 +272,20 @@ class ProfilesTab(Vertical):
 
     def _load(self):
         name = self._selected()
-        if name and profiles.apply_profile(name, self.settings):
+        if name and profiles.apply_profile(name, self.app.settings):
             self.app.reload_widgets()
             self.refresh_list()
-            log.info("Loaded profile: %s", name)
 
     def _delete(self):
         name = self._selected()
-        if name == preferences.DEFAULT_PROFILE_NAME:
-            log.warning("Default profile cannot be deleted.")
-        elif name and profiles.delete_profile(name):
+        if name and profiles.delete_profile(name):
             self.refresh_list()
-            log.info("Deleted profile: %s", name)
 
     def _rename(self):
-        old, new = self._selected(), self._input("profile-name").value.strip()
-        if not old:
-            return
-        if old == preferences.DEFAULT_PROFILE_NAME:
-            log.warning("Default profile cannot be renamed.")
-        elif not new:
-            log.warning("Type the new name in the name field first.")
-        elif final := profiles.rename_profile(old, new):
+        old = self._selected()
+        if old and profiles.rename_profile(old, self._input("profile-name").value):
             self._input("profile-name").value = ""
             self.refresh_list()
-            log.info("Renamed profile: %s -> %s%s", old, final, " (name taken)" if final != new else "")
-        else:
-            log.warning("Rename failed.")
 
     def _notify(self, msg, severity="information"):
         self.app.notify(msg, title=t("Share profile"), severity=severity, timeout=4)
@@ -338,10 +314,6 @@ class ProfilesTab(Vertical):
 
 
 class LangTab(VerticalScroll):
-    def __init__(self, settings):
-        super().__init__()
-        self.settings = settings
-
     def compose(self) -> ComposeResult:
         yield ListView(id="lang-list")
         yield Label(t("Restart the app to apply your choice."), id="lang-note", classes="hint")
@@ -353,7 +325,7 @@ class LangTab(VerticalScroll):
         lv = self.query_one("#lang-list", ListView)
         lv.clear()
         for code, name in available():
-            mark = f"  [dim]({t('active')})[/]" if code == self.settings.language else ""
+            mark = f"  [dim]({t('active')})[/]" if code == self.app.settings.language else ""
             lv.append(ListItem(Static(f"{name}{mark}", markup=True), name=code))
 
     def on_list_view_selected(self, event: ListView.Selected):

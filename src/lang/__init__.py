@@ -25,8 +25,6 @@ def _load():
             continue
         _catalogs[f.stem] = dict(getattr(m, "STRINGS", {}))
         _names[f.stem] = str(getattr(m, "NAME", f.stem))
-    _catalogs.setdefault(DEFAULT_LANG, {})
-    _names.setdefault(DEFAULT_LANG, "English")
 
 
 def available():

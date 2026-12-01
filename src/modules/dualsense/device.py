@@ -48,6 +48,35 @@ def report(lay, left, right):
     return buf
 
 
+HAPTICS_FRAMES = 32  # stereo frames per haptics report: 32 / 3000 s
+_HAPTICS_CONFIG = bytes([0x91, 0x07, 0xFE, 0, 0, 0, 0, 0xFF])  # sub-packet 0x11 (sized, 7 bytes); counter follows
+
+
+def haptics_report(seq, samples):
+    """Bluetooth report 0x32: 32 interleaved stereo frames (bytes, s8 as 0-255) for the two actuators at 3 kHz."""
+    buf = bytearray(142)
+    buf[0] = 0x32
+    buf[1] = (seq & 0x0F) << 4
+    buf[2:10] = _HAPTICS_CONFIG
+    buf[10] = seq & 0xFF  # counter, +1 per report
+    buf[11:13] = b"\x92\x40"  # sub-packet 0x12, 64 bytes of samples
+    buf[13:13 + 2 * HAPTICS_FRAMES] = samples
+    struct.pack_into("<I", buf, 138, zlib.crc32(memoryview(buf)[:138], _BT_CRC_SEED))
+    return buf
+
+
+def battery(data):
+    """(percent, charging) from a full input report (USB 0x01, Bluetooth 0x31), else None.
+    The status byte: low nibble = level 0-10, high nibble = 0 discharging, 1 charging, 2 full."""
+    pos = {0x01: 53, 0x31: 54}.get(data[0])  # Bluetooth adds one byte before the same layout
+    if pos is None or len(data) <= pos:  # e.g. the short Bluetooth report before full mode
+        return None
+    level, state = data[pos] & 0x0F, data[pos] >> 4
+    if state == 2:
+        return 100, True
+    return (min(level * 10 + 5, 100), state == 1) if state in (0, 1) else None  # 0xA/0xB: battery error
+
+
 def find_controllers():
     """Gamepad interfaces of connected DualSenses (usage page 1 / usage 5), each with a serial when known.
     A controller on both USB and BT is listed once: wired wins."""
@@ -64,7 +93,7 @@ def find_controllers():
                 try:
                     dev.open_path(path)
                     data = dev.get_feature_report(0x09, 64)
-                except (OSError, IOError) as e:
+                except OSError as e:
                     log.warning("feature 0x09 read failed on %r: %s", path, e)
                     dev.close()
                     continue
@@ -89,24 +118,22 @@ def is_bluetooth(info):
     return b"BTHENUM" in path or b"BLUETOOTH" in path
 
 
-def identify_pulse(info, force=180, duration_s=0.2):
-    """Buzz both triggers of one controller (a find_controllers() entry). False if it couldn't."""
+def identify_pulse(info, force=180):
+    """Buzz both triggers of one controller (a find_controllers() entry) for 0.2 s."""
     lay = BT if is_bluetooth(info) else USB
     dev = hid.device()
     try:
         dev.open_path(info["path"])
-    except (OSError, IOError) as e:
+    except OSError as e:
         log.warning("identify_pulse: open_path failed on %r: %s", info.get("path"), e)
-        return False
+        return
     try:
         pulse = (M_RIGID, (0, force))
         dev.write(report(lay, pulse, pulse))
-        time.sleep(duration_s)
+        time.sleep(0.2)
         dev.write(report(lay, off(), off()))
-        return True
-    except (OSError, IOError) as e:
+    except OSError as e:
         log.warning("identify_pulse: write failed on %r: %s", info.get("path"), e)
-        return False
     finally:
         dev.close()
 
@@ -122,7 +149,8 @@ class DualSense:
         self.dev = None
         self.dev_serial = None
         self.lay = USB
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()  # the queued frames
+        self._write_lock = threading.Lock()  # one writer at a time: trigger reports and the haptics stream
         self._left = self._right = off()
         self._dirty = False
         self._running = False
@@ -138,6 +166,7 @@ class DualSense:
         self._last_attempt = -1e9
         self._last_input_at = 0.0
         self._last_enum_count = -1
+        self.battery = None  # (percent, charging) from the controller's input reports
 
     @property
     def connected(self):
@@ -201,10 +230,25 @@ class DualSense:
         self._disconnect("user-initiated switch")
         self._wake.set()
 
+    def send_haptics(self, seq, samples):
+        """One haptics report (see haptics_report). Bluetooth only; False if it can't be sent now.
+        A failed write is ignored: the I/O thread's watchdog decides about drops, not the stream."""
+        with self._write_lock:
+            if self.dev is None or not self.lay["bt"]:
+                return False
+            try:
+                return self.dev.write(haptics_report(seq, samples)) > 0
+            except Exception:
+                return False
+
+    def _write(self, buf):
+        with self._write_lock:
+            return self.dev.write(buf)
+
     def _safe_write(self, buf):
         """For pulses and the off-frame on disconnect, when the device may already be gone."""
         try:
-            self.dev.write(buf)
+            self._write(buf)
         except Exception:
             pass
 
@@ -230,7 +274,7 @@ class DualSense:
             dev = hid.device()
             dev.open_path(info["path"])
             dev.set_nonblocking(True)
-        except (OSError, IOError) as e:
+        except OSError as e:
             if not self._open_hinted:
                 self._open_hinted = True
                 if sys.platform.startswith("linux"):  # almost always the udev rule is missing
@@ -242,9 +286,9 @@ class DualSense:
                     log.warning("DualSense open failed (%s) - another app (Steam Input, SISR, reWASD) "
                                 "may hold it exclusively.", e)
             return False
+        self.lay = BT if is_bluetooth(info) else USB  # before dev: send_haptics checks dev, then trusts lay
         self.dev = dev
         self.dev_serial = info.get("serial_number") or ""
-        self.lay = BT if is_bluetooth(info) else USB
         self._open_hinted = self._waiting_hinted = False
         self._ever_connected = True
         self._last_input_at = time.monotonic()
@@ -263,11 +307,14 @@ class DualSense:
         was_connected = self.dev is not None
         if was_connected:
             self._safe_write(report(self.lay, off(), off()))
+        with self._write_lock:  # the haptics stream must not write to a closing handle
             try:
-                self.dev.close()
+                if self.dev is not None:
+                    self.dev.close()
             except Exception:
                 pass
-        self.dev = self.dev_serial = None
+            self.dev = self.dev_serial = None
+        self.battery = None  # the next controller reports its own
         if was_connected and self._running:  # not on shutdown
             suffix = f" ({reason})" if reason else ""
             if self._enable_reconnect:
@@ -301,6 +348,7 @@ class DualSense:
                 data = None
             if data:
                 self._last_input_at = now
+                self.battery = battery(data) or self.battery
             elif not persistent and now - self._last_input_at >= self.INPUT_IDLE_TIMEOUT_S:
                 self._disconnect(f"no input for {self.INPUT_IDLE_TIMEOUT_S:.0f}s")
                 continue
@@ -310,7 +358,7 @@ class DualSense:
                 self._dirty = False
             if dirty:
                 try:
-                    n = self.dev.write(report(self.lay, left, right))
+                    n = self._write(report(self.lay, left, right))
                 except Exception as e:
                     if not persistent:
                         self._disconnect(f"write failed: {e}")

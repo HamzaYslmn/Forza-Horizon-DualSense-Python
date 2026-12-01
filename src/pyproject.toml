@@ -9,6 +9,7 @@ dependencies = [
     "hidapi>=0.15.0",
     "psutil>=7.2.2",
     "PySide6-Essentials>=6.8",
+    "soundcard>=0.4.6",                 # haptics: speaker loopback capture (pulls numpy, cffi; loaded only when on)
     "textual>=8.2.5",
 ]
 

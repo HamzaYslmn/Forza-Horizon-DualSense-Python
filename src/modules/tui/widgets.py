@@ -34,9 +34,6 @@ class RangeSlider(Widget, can_focus=True):
         filled = max(0, min(width, round(width * (self.value - self.min_val) / span))) if span else 0
         return Text("█" * filled + "─" * (width - filled))
 
-    def watch_value(self, _old, _new):
-        self.refresh()
-
     def _emit(self, new):
         new = self._clamp(new)
         if abs(new - self.value) > 1e-9:

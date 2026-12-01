@@ -1,51 +1,42 @@
-"""Per-frame loop: idle/lost handling, write-gate, once-per-second debug log."""
+"""The per-packet loop: telemetry in, trigger frames out (only on change), haptics fed, exit when the game is gone."""
 import logging
 import time
 
-from modules import forzahorizon
 from modules.dualsense.adaptive_trigger import off
-from modules.forzahorizon import ProcessWatcher
-from modules.forzahorizon.effects import max_abs
+from modules.forzahorizon import GameWatcher, TriggerEffects, parse_packet
+from modules.forzahorizon.trigger_effects import max_abs
 
 log = logging.getLogger("fhds")
 
 
-def run(ds, listener, s, stop_event=None):
+def run(ds, listener, s, stop_event, on_telemetry):
+    """Until stop_event is set, the game closes, or telemetry stops for s.telemetry_lost_exit_s.
+    on_telemetry(t) gets every parsed packet (the haptics stream)."""
     OFF = off()
-    controller = forzahorizon.Controller(s)
+    effects = TriggerEffects(s)
+    watcher = GameWatcher(s.game_process_name_contains, s.game_poll_interval_s)
     prev = None
     last_pkt = time.monotonic()
     last_log = 0.0
     pkt_count = 0
+    lost = False
 
-    watcher = ProcessWatcher(s.game_process_name_contains, s.game_poll_interval_s)
-    dsx_mode = getattr(ds, "is_dsx", False)
-
-    while True:
-        if stop_event is not None and stop_event.is_set():
-            break
+    while not stop_event.is_set():
         now = time.monotonic()
-        if s.exit_on_game_close:
-            # MARK: defensive - never let watcher errors kill the loop silently
-            try:
-                if watcher.should_exit():
-                    log.info("Game process closed — exiting.")
-                    break
-            except Exception as e:
-                log.warning("game-close watcher error: %s", e)
+        if s.exit_on_game_close and watcher.game_closed():
+            log.info("Game process closed — exiting.")
+            break
 
         pkt, addr = listener.recv_latest()
-
         if pkt is None:
             idle = now - last_pkt
-            if idle > 5.0 and not getattr(listener, "lost", False):
+            if idle > 5.0 and not lost:
                 log.warning("No UDP packets yet - check Forza Horizon Data Out IP/port and Windows Firewall")
-                listener.lost = True
+                lost = True
             if idle > 1.0 and prev != (OFF, OFF):
                 ds.set(OFF, OFF)
                 prev = (OFF, OFF)
-            # Fallback exit: telemetry was flowing, then stopped for too long
-            # (game killed via Task Manager, or psutil missed the process).
+            # Telemetry flowed, then stopped this long: the game was killed (or the watcher missed it).
             if pkt_count > 0 and idle > s.telemetry_lost_exit_s:
                 log.info("Telemetry lost for %.0fs — exiting.", idle)
                 break
@@ -53,36 +44,35 @@ def run(ds, listener, s, stop_event=None):
 
         pkt_count += 1
         last_pkt = now
-        listener.lost = False
+        lost = False
         if pkt_count == 1:
             log.info("First packet from %s:%d (%d bytes)%s", addr[0], addr[1], len(pkt),
-                     " [DSX]" if dsx_mode else "")
-
+                     " [DSX]" if getattr(ds, "is_dsx", False) else "")
         try:
-            t = forzahorizon.parse_packet(pkt)
+            t = parse_packet(pkt)
         except ValueError as e:
             log.warning("Bad packet from %s:%d (%d bytes): %s", addr[0], addr[1], len(pkt), e)
             continue
 
-        # MARK: never let a controller logic bug kill the loop - log & skip frame
-        try:
-            left, right = controller.update(t, s)
+        try:  # a haptics bug must not stop the triggers
+            on_telemetry(t)
         except Exception as e:
-            log.warning("controller.update failed: %s", e)
+            log.debug("on_telemetry failed: %s", e)
+        try:  # nor a trigger-effect bug the loop: skip the frame
+            left, right = effects.update(t, s)
+        except Exception as e:
+            log.warning("trigger effects failed: %s", e)
             continue
 
         if (left, right) != prev:
             try:
                 ds.set(left, right)
                 prev = (left, right)
-            except Exception as e:
-                # MARK: HID write can fail on disconnect; reconnect logic will retry
+            except Exception as e:  # HID write can fail on disconnect; the reconnect logic retries
                 log.debug("ds.set failed: %s", e)
 
         if now - last_log >= 1.0:
             last_log = now
-            tag = "RACE" if t["on"] else "MENU"
-            slip_r = max_abs(t, "tire_slip_ratio")
-            slip_c = max_abs(t, "tire_combined_slip")
             log.debug("[%s] %6.1f km/h | gear %d | gas %3d R=%s | brake %3d L=%s | slip %.2f combined %.2f",
-                      tag, t["speed"], t["gear"], t["accel"], right, t["brake"], left, slip_r, slip_c)
+                      "RACE" if t["on"] else "MENU", t["speed"], t["gear"], t["accel"], right, t["brake"], left,
+                      max_abs(t, "tire_slip_ratio"), max_abs(t, "tire_combined_slip"))

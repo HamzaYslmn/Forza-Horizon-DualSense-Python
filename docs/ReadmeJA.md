@@ -237,15 +237,21 @@ cmd /c "start /MIN /D C:\Your\Path\To\Forza-Horizon-DualSense-Python\src uv run 
 
 ```
 src/
-├── main.py                          # エントリーポイント
+├── main.py                         # エントリーポイント
 └── modules/
-    ├── settings.py                  # 👈 調整用設定ファイル
+    ├── config/settings.py          # 👈 編集するファイル
+    ├── session.py                  # バックエンドの開始 / 停止 (GUI, TUI, --headless)
+    ├── loop.py                     # パケットごとのループ
     ├── dualsense/
-    │   ├── main.py                              # HID レイヤー
-    │   └── adaptive_trigger.py                 # 汎用エフェクトプリミティブ
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP テレメトリ解析
-        └── effects.py                          # Forza 専用 Controller + アニメーション
+    │   ├── device.py               # HID レイヤー
+    │   ├── adaptive_trigger.py     # 汎用トリガーエフェクトの基本要素
+    │   └── haptics.py              # ゲーム音 -> ハプティクス
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP テレメトリ解析
+    │   ├── trigger_effects.py      # Forza 専用トリガーエフェクト
+    │   └── game_watch.py           # ゲーム終了時に終了
+    ├── dsx/                        # DSX モード
+    └── gui/, tui/                  # ウィンドウ (Qt) / ターミナル (Textual)
 ```
 
 ---

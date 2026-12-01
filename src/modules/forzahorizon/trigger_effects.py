@@ -1,8 +1,8 @@
-"""Forza Horizon-aware adaptive trigger logic.
+"""Forza telemetry -> adaptive-trigger frames for L2 (brake) and R2 (throttle).
 
-  TriggerAnimations - every effect (ABS, gear shift, rev limiter, resistance...).
-                      Owns timing state for effects that span frames.
-  Controller        - builds L2 / R2 and produces a frame for each per tick.
+  TriggerAnimations - every effect (ABS, gear shift, rev limiter, resistance...), with the timing state of
+                      effects that span frames.
+  TriggerEffects    - picks the effect each trigger plays this tick (see L2() / R2() for the priority order).
 """
 import time
 
@@ -113,7 +113,7 @@ class TriggerAnimations:
         amp = s.idle_amp_high if loud else s.idle_amp_low
         return vibrate(s.idle_freq, amp)
 
-    def wheelspin_buzz(self, t, s, now):
+    def wheelspin_buzz(self, t, s):
         # R2 buzz when tires lose grip (wheelspin or drift).
         # At speed: tire_combined_slip catches both longitudinal + lateral slip.
         # At standstill: slip values degenerate, so trust raw wheel rotation.
@@ -123,16 +123,15 @@ class TriggerAnimations:
             return None
         wheels = DRIVEN_WHEELS.get(t["drive_train"], ("fl", "fr", "rl", "rr"))
         if t["speed"] < LOW_SPEED_KMH:
-            if max(abs(t[f"wheel_rotation_speed_{w}"]) for w in wheels) < BURNOUT_ROT_THRESHOLD:
+            if max_abs(t, "wheel_rotation_speed", wheels) < BURNOUT_ROT_THRESHOLD:
                 return None
-        else:
-            if max(abs(t[f"tire_combined_slip_{w}"]) for w in wheels) < 1.0:
-                return None
+        elif max_abs(t, "tire_combined_slip", wheels) < 1.0:
+            return None
         # Surface profile: tarmac amp is the reference, others scale off it.
         amp = s.wheelspin_amp
         if any(t[f"wheel_in_puddle_{w}"] > 0 for w in wheels):
             return vibrate(130, 1)            # water: tarmac freq, slippery -> half amp
-        rumble = max(abs(t[f"surface_rumble_{w}"]) for w in wheels)
+        rumble = max_abs(t, "surface_rumble", wheels)
         if rumble > 0.30:                                    # gravel / rocks: chunky thump
             return vibrate(15, min(255, amp * 3))
         if rumble > 0.10:                                    # dirt / loose: low rumble
@@ -166,28 +165,11 @@ class TriggerAnimations:
                            s.throttle_max_force, s.throttle_curve, s.throttle_wall_engage_at))
 
 
-# --- Controller -----------------------------------------------------------
+# --- Trigger effects ------------------------------------------------------
 
-class Controller:
-    """Produces (L2, R2) frames per tick.
-
-    Each chain returns the FIRST non-empty effect; later items are masked.
-    Order is hand-tuned so the "loudest" / most informative effect wins.
-
-    L2 priority (top wins):
-        1. Gear shift thump    - one-shot burst on every shift, brief
-        2. ABS pulse           - tire lockup buzz under hard braking
-        3. Firmware end wall   - hard wall near 100% travel (hysteresis)
-        4. Static brake wall   - optional fixed wall at brake_static_wall_at
-        5. Brake resistance    - default rigid ramp 0..max_force
-
-    R2 priority (top wins):
-        1. Gear shift thump    - one-shot burst on every shift, brief
-        2. Rev limiter buzz    - rpm/max_rpm >= rev_limit_ratio
-        3. Wheelspin buzz      - driven wheels slipping (surface-aware)
-        4. Firmware end wall   - hard wall near 100% travel (hysteresis)
-        5. Throttle resistance - default rigid ramp 0..max_force
-    """
+class TriggerEffects:
+    """(L2, R2) frames per tick. Each trigger plays the FIRST effect in its chain that has something to say;
+    the order (numbered in L2() and R2()) is hand-tuned so the most informative effect wins."""
 
     def __init__(self, settings):
         self.anim = TriggerAnimations()
@@ -239,7 +221,7 @@ class Controller:
             if shift:
                 return shift
 
-        # 2. Idle buzz - stationary with throttle (future enhancement)
+        # 2. Idle buzz - stationary with light throttle
         idle = self.anim.idle_buzz(t, s, now)
         if idle is not None:
             return idle
@@ -250,7 +232,7 @@ class Controller:
             return rev
 
         # 4. Wheelspin buzz - driven wheels spinning, surface-aware amp/freq
-        spin = self.anim.wheelspin_buzz(t, s, now)
+        spin = self.anim.wheelspin_buzz(t, s)
         if spin is not None:
             return spin
 

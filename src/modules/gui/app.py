@@ -7,9 +7,9 @@ import sys
 
 from PySide6.QtCore import QEvent, QLocale, QObject, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QImageReader, QPixmap
-from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QDoubleSpinBox, QHBoxLayout,
-                               QLineEdit, QMainWindow, QMenu, QSlider, QSpinBox, QStackedWidget, QSystemTrayIcon,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QBoxLayout, QButtonGroup, QDoubleSpinBox, QHBoxLayout,
+                               QLineEdit, QMainWindow, QMenu, QSizePolicy, QSlider, QSpinBox, QStackedWidget,
+                               QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from lang import set_language, t
 from modules.config import paths, preferences, profiles
@@ -92,9 +92,13 @@ class TriggerGUI(QMainWindow):
         self.profile_pill = W.label("", "pill")
         self.status_pill = W.label("", "pill")
         self.status_pill.setMaximumWidth(340)
-        header.addWidget(self.profile_pill, 0, Qt.AlignTop)
-        header.addSpacing(8)
-        header.addWidget(self.status_pill, 0, Qt.AlignTop)
+        self.status_pill.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Preferred)  # never cut off; the title gives way
+        self.pills = QBoxLayout(QBoxLayout.LeftToRight)  # side by side; stacked when the window is narrow
+        self.pills.setSpacing(8)
+        self.pills.addWidget(self.profile_pill, 0, Qt.AlignRight | Qt.AlignTop)
+        self.pills.addWidget(self.status_pill, 0, Qt.AlignRight | Qt.AlignTop)
+        self.pills.addStretch()  # keeps the pills at the top of the header
+        header.addLayout(self.pills)
         col.addLayout(header)
         self.stack = QStackedWidget()
         col.addWidget(self.stack, 1)
@@ -105,8 +109,6 @@ class TriggerGUI(QMainWindow):
         # Logs is built now, so records have somewhere to go.
         self.pages = {"Logs": P.LogsPage(self)}
         self.stack.addWidget(self.pages["Logs"])
-        for i, (key, subtitle, _cls) in enumerate(P.NAV):
-            self._nav.button(i).clicked.connect(lambda _=False, k=key, s=subtitle: self.show_page(k, s))
         self._nav.button(0).click()
         self.refresh_status()
         self.refresh_profile()
@@ -135,8 +137,8 @@ class TriggerGUI(QMainWindow):
         brand.addLayout(names, 1)
         col.addLayout(brand)
         self._nav = QButtonGroup(self)
-        for i, (key, _sub, _cls) in enumerate(P.NAV):
-            btn = W.button(t(key), lambda: None)
+        for i, (key, sub, _cls) in enumerate(P.NAV):
+            btn = W.button(t(key), lambda _=False, k=key, s=sub: self.show_page(k, s))
             btn.setObjectName("nav")
             btn.setCheckable(True)
             self._nav.addButton(btn, i)
@@ -260,6 +262,10 @@ class TriggerGUI(QMainWindow):
         tray.setContextMenu(self._tray_menu)
         tray.activated.connect(lambda reason: reason == QSystemTrayIcon.Trigger and self.show_window())
         return tray
+
+    def resizeEvent(self, event):
+        self.pills.setDirection(QBoxLayout.LeftToRight if event.size().width() >= 860 else QBoxLayout.TopToBottom)
+        super().resizeEvent(event)
 
     def changeEvent(self, event):
         if (event.type() == QEvent.WindowStateChange and self.isMinimized()

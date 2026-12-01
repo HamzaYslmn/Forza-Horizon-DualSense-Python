@@ -237,15 +237,21 @@ cmd /c "start /MIN /D C:\您的路径\Forza-Horizon-DualSense-Python\src uv run 
 
 ```
 src/
-├── main.py                          # 入口文件
+├── main.py                         # 入口
 └── modules/
-    ├── settings.py                  # 👈 你需要调校参数的文件
+    ├── config/settings.py          # 👈 你要编辑的文件
+    ├── session.py                  # 后端启动 / 停止 (GUI, TUI, --headless)
+    ├── loop.py                     # 逐包循环
     ├── dualsense/
-    │   ├── main.py                              # HID 设备交互层
-    │   └── adaptive_trigger.py                 # 通用扳机效果原语
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP 遥测数据解析
-        └── effects.py                          # Forza 专属 Controller 与动画
+    │   ├── device.py               # HID 层
+    │   ├── adaptive_trigger.py     # 通用扳机效果原语
+    │   └── haptics.py              # 游戏声音 -> 触觉马达
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP 遥测数据解析
+    │   ├── trigger_effects.py      # Forza 专属扳机效果
+    │   └── game_watch.py           # 游戏关闭时退出
+    ├── dsx/                        # DSX 模式
+    └── gui/, tui/                  # 窗口 (Qt) / 终端 (Textual)
 ```
 
 ---

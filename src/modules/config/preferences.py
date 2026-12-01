@@ -21,7 +21,6 @@ from . import paths
 log = logging.getLogger("fhds")
 
 PATH = paths.VOLUME / "user_preferences.json"
-PYPROJECT = paths.PYPROJECT
 DEFAULT_PROFILE_NAME = "Default"
 
 
@@ -40,6 +39,7 @@ def apply_update_check(enabled: bool) -> None:
 # System fields — shared across profiles and preserved across launches.
 # Everything else lives in the active profile and is wiped from Default each launch.
 GLOBAL_FIELDS = frozenset({
+    "enable_haptics",
     "udp_port",
     "udp_forward",
     "udp_forward_to",
@@ -66,7 +66,7 @@ class PreferencesError(Exception):
 
 def version() -> str:
     try:
-        m = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', PYPROJECT.read_text(encoding="utf-8"))
+        m = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', paths.PYPROJECT.read_text(encoding="utf-8"))
         return m.group(1) if m else ""
     except OSError:
         return ""
@@ -225,6 +225,5 @@ def reset(s) -> None:
     running loop picks them up on its next frame. Global fields are left intact."""
     defaults = type(s)()
     for k in _profile_fields(s):
-        if hasattr(defaults, k):
-            setattr(s, k, getattr(defaults, k))
+        setattr(s, k, getattr(defaults, k))
     save(s)

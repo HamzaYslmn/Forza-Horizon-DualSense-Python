@@ -21,9 +21,11 @@ datas = [
     (str(SRC / "lang"), "lang"),
 ]
 datas += collect_data_files("textual")
+datas += collect_data_files("soundcard")  # its C headers, read at runtime (haptics)
 
 hiddenimports = []
 hiddenimports += collect_submodules("textual")
+hiddenimports += collect_submodules("soundcard")  # imports its platform backend by name
 
 a = Analysis(
     [str(SRC / "main.py")],

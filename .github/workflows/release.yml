@@ -119,7 +119,7 @@ jobs:
         shell: pwsh
         run: |
           uvx --from "pyinstaller>=6.11.1" `
-              --with PySide6-Essentials --with textual `
+              --with PySide6-Essentials --with soundcard --with textual `
               --with hidapi --with psutil --with dotenv `
               pyinstaller "$Env:GITHUB_WORKSPACE\packaging\windows\fhds.spec" `
               --distpath "$Env:GITHUB_WORKSPACE\packaging\windows\dist" `
@@ -157,7 +157,7 @@ jobs:
         run: |
           tag="${{ needs.prepare.outputs.tag }}"
           uvx --from "pyinstaller>=6.11.1" \
-              --with PySide6-Essentials --with textual \
+              --with PySide6-Essentials --with soundcard --with textual \
               --with hidapi --with psutil --with dotenv \
               pyinstaller "$GITHUB_WORKSPACE/packaging/linux/fhds.spec" \
               --distpath "$GITHUB_WORKSPACE/packaging/linux/dist" \
@@ -214,6 +214,9 @@ jobs:
             > - Linux: launcher offers to install `70-dualsense.rules` to `/etc/udev/rules.d/` once.
             > - Updates: the app asks before installing one. Turn the check off in the System tab, or set `ZUV_AUTO_UPDATE=1` (install without asking) / `0` (never check).
             > - Prerelease channel: set `PRERELEASE=true` in the launcher. Prerelease bundles follow the newest prerelease (rolling `v999.0.0`), not the stable release.
+
+            ---
+            Third-party licenses: the window UI uses [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/), licensed under the [GNU LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html), used unmodified. The standalone binaries include it and can be rebuilt against any compatible PySide6 from the source in this release (`packaging/`).
           files: release/*
 
       # Rolling prerelease channel: launchers with PRERELEASE=true download from here,

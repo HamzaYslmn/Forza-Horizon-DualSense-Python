@@ -105,7 +105,7 @@ class TriggerTUI(App):
                                       ("Settings", "settings", SettingsTab), ("System", "system", SystemTab),
                                       ("Language", "lang", LangTab)):
                 with TabPane(t(key), id=f"tab-{tab_id}"):
-                    yield page(self.settings)
+                    yield page()
             with TabPane(t("Logs"), id="tab-logs"):
                 yield LogsTab()
         with Horizontal(id="bottombar"):

@@ -55,11 +55,13 @@ def save_profile(name: str, s) -> str:
     Returns the final stored name, or "" if `name` was empty."""
     name = name.strip()
     if not name:
+        log.warning("Profile name is empty.")
         return ""
     store = load_profiles()
     final = _unique(name, store["profiles"])
     store["profiles"][final] = preferences._profile_fields(s)
     _write_store(store["profiles"], final)
+    log.info("Saved profile: %s%s", final, " (renamed, name taken)" if final != name else "")
     return final
 
 
@@ -70,13 +72,17 @@ def apply_profile(name: str, s) -> bool:
         return False
     preferences._apply_snap(s, snap, preferences._profile_fields(s))
     _write_store(store["profiles"], name)
+    log.info("Loaded profile: %s", name)
     return True
 
 
 def delete_profile(name: str) -> bool:
     store = load_profiles()
     profs = store["profiles"]
-    if name not in profs or name == _DEFAULT:
+    if name == _DEFAULT:
+        log.warning("Default profile cannot be deleted.")
+        return False
+    if name not in profs:
         return False
     del profs[name]
     active = store["active"]
@@ -85,6 +91,7 @@ def delete_profile(name: str) -> bool:
         active = _DEFAULT if _DEFAULT in profs else next(
             iter(sorted(profs.keys(), key=str.lower)), "")
     _write_store(profs, active)
+    log.info("Deleted profile: %s", name)
     return True
 
 
@@ -92,17 +99,23 @@ def rename_profile(old: str, new: str) -> str:
     """Rename `old` to `new`, auto-suffixing on collision. Returns "" if
     rejected (Default locked, old missing, new empty)."""
     new = new.strip()
-    if not new or old == new or old == _DEFAULT:
+    if old == _DEFAULT:
+        log.warning("Default profile cannot be renamed.")
+        return ""
+    if not new:
+        log.warning("Type the new name in the name field first.")
         return ""
     store = load_profiles()
     profs = store["profiles"]
-    if old not in profs:
+    if old == new or old not in profs:
+        log.warning("Rename failed.")
         return ""
     final = _unique(new, {k: v for k, v in profs.items() if k != old})
     # Preserve insertion order so the list doesn't reshuffle.
     profs_new = {(final if k == old else k): v for k, v in profs.items()}
     active = final if store["active"] == old else store["active"]
     _write_store(profs_new, active)
+    log.info("Renamed profile: %s -> %s%s", old, final, " (name taken)" if final != new else "")
     return final
 
 

@@ -1,14 +1,10 @@
-"""UDP listener for Forza Horizon telemetry.
+"""Forza Horizon Data Out over UDP: receive (always the newest packet), parse, optionally forward a copy.
 
-Packet = 324 bytes; offsets verified against FH Data Out spec.
-Always returns the *latest* packet (drains queued ones) so I never react
-to stale telemetry.
+Packet = 324 bytes; offsets verified against the FH Data Out spec.
 """
 import logging
 import socket
 import struct
-
-from .udp_forward import UDPForwarder
 
 log = logging.getLogger("fhds.udp")
 
@@ -118,24 +114,51 @@ def parse_packet(p: bytes) -> dict:
     }
 
 
+def _forward_targets(spec):
+    """'host:port, host:port' -> [(host, port)]; a bad entry is warned about and skipped."""
+    out = []
+    for raw in filter(None, (part.strip() for part in spec.split(","))):
+        host, _, port = raw.rpartition(":")
+        try:
+            out.append((host, int(port)))
+        except ValueError:
+            log.warning("Ignoring bad forward target %r (expected host:port)", raw)
+    return out
+
+
 class UDPListener:
-    """UDP listener that always returns the most recent packet.
+    """Receives Forza's packets on one dual-stack socket (IPv4 and IPv6 localhost both work; IPv4-only as a
+    fallback) and hands out only the newest. With forwarding on, every packet is also copied, byte for byte,
+    to other apps (e.g. SimHub); localhost UDP sends don't block, so that stays inline."""
 
-    Uses a single dual-stack IPv6 socket (V6ONLY=0) so packets sent to
-    either IPv4 or IPv6 localhost are received with no user config.
-    Falls back to IPv4 if IPv6 is unavailable.
-    """
-
-    def __init__(self, host: str, port: int, timeout: float = 0.5,
-                 forward_to: str = "", forward_enabled: bool = True):
+    def __init__(self, host, port, timeout=0.5, forward_to="", forward_enabled=True):
         self.host = host
         self.port = port
         self.timeout = timeout
-        self.sock: socket.socket | None = None
-        self._warned_sizes: set[int] = set()
-        self._fwd = UDPForwarder(forward_to, forward_enabled)
+        self.sock = None
+        self._warned_sizes = set()
+        self._targets = _forward_targets(forward_to) if forward_enabled else []
+        self._out = None
+        self._forward_warned = False
 
-    def _open_dual_stack(self) -> socket.socket | None:
+    def open(self):
+        self.sock = self._bind_dual_stack() or self._bind_ipv4()
+        if self.sock is None:
+            raise OSError(f"UDP port {self.port} could not be bound (in use, blocked, or invalid host {self.host!r})")
+        self.sock.settimeout(self.timeout)
+        if self._targets:
+            self._out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            for host, port in self._targets:
+                log.info("Forwarding raw telemetry to %s:%d", host, port)
+        return self
+
+    def close(self):
+        for sock in (self.sock, self._out):
+            if sock:
+                sock.close()
+        self.sock = self._out = None
+
+    def _bind_dual_stack(self):
         try:
             s = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
             s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
@@ -147,8 +170,7 @@ class UDPListener:
             log.warning("Dual-stack bind failed, falling back to IPv4: %s", e)
             return None
 
-    def _open_ipv4(self) -> socket.socket | None:
-        # MARK: return None on bind failure so __enter__ can raise with context
+    def _bind_ipv4(self):
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
@@ -162,54 +184,37 @@ class UDPListener:
             log.warning("IPv4 bind on %s:%d failed: %s", self.host, self.port, e)
             return None
 
-    def __enter__(self):
-        self.sock = self._open_dual_stack() or self._open_ipv4()
-        if self.sock is None:
-            raise OSError(
-                f"UDP port {self.port} could not be bound (in use, blocked, or invalid host {self.host!r})"
-            )
-        self.sock.settimeout(self.timeout)
-        self._fwd.open()
-        return self
-
-    def __exit__(self, *args):
-        if self.sock:
-            self.sock.close()
-            self.sock = None
-        self._fwd.close()
+    def _forward(self, pkt):
+        for addr in self._targets:  # a forward error must not stall telemetry: warn once, keep going
+            try:
+                self._out.sendto(pkt, addr)
+            except OSError as e:
+                if not self._forward_warned:
+                    self._forward_warned = True
+                    log.warning("UDP forward failed (further errors suppressed): %s", e)
 
     def recv_latest(self):
-        """Block up to ``timeout`` for at least one packet, then drain the
-        socket and return only the most recent one. Returns ``(pkt, addr)``
-        or ``(None, None)`` on timeout. Non-Forza packets (wrong size) are
-        dropped with a one-time warning per distinct size."""
+        """Wait up to `timeout` for a packet, then drain the socket and return only the newest:
+        (pkt, addr), or (None, None) on timeout. A packet of an unexpected size is warned about once per size."""
         try:
             pkt, addr = self.sock.recvfrom(1500)
-        except socket.timeout:
+        except TimeoutError:
             return None, None
-        except OSError as e:
-            # MARK: NIC change, sleep/wake, route flap - log once and skip frame
+        except OSError as e:  # NIC change, sleep/wake: skip this frame
             log.warning("UDP recvfrom error: %s", e)
             return None, None
-        forwarding = self._fwd.active
-        if forwarding:
-            self._fwd.send(pkt)
+        self._forward(pkt)
         self.sock.setblocking(False)
         try:
             while True:
                 pkt, addr = self.sock.recvfrom(1500)
-                if forwarding:
-                    self._fwd.send(pkt)
-        except (BlockingIOError, OSError):
+                self._forward(pkt)
+        except OSError:  # BlockingIOError: drained
             pass
         finally:
-            self.sock.setblocking(True)
             self.sock.settimeout(self.timeout)
-        if len(pkt) != PACKET_SIZE:
-            if len(pkt) not in self._warned_sizes:
-                self._warned_sizes.add(len(pkt))
-                log.warning(
-                    "Unexpected %d-byte packet from %s:%d (expected %d - may be from another app, or a new FH format)",
-                    len(pkt), addr[0], addr[1], PACKET_SIZE,
-                )
+        if len(pkt) != PACKET_SIZE and len(pkt) not in self._warned_sizes:
+            self._warned_sizes.add(len(pkt))
+            log.warning("Unexpected %d-byte packet from %s:%d (expected %d - may be from another app, or a new FH "
+                        "format)", len(pkt), addr[0], addr[1], PACKET_SIZE)
         return pkt, addr

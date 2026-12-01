@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QBoxLayout, QButtonGroup, QHBoxLayout, QLineEdit,
 
 from lang import available, t
 from modules.config import paths, preferences, profiles
-from modules.config.schema import SETTING_SECTIONS, SYSTEM_SECTIONS, TRIGGER_CONTROLS, TYPED_ONLY
+from modules.config.schema import CONTROL_SECTIONS, SETTING_SECTIONS, SYSTEM_SECTIONS, TRIGGER_CONTROLS, TYPED_ONLY
 from modules.dualsense import find_controllers, is_bluetooth
 
 from . import widgets as W
@@ -37,9 +37,7 @@ class Page(QScrollArea):
         for title, fields in sections:
             card = W.Card(t(title))
             for attr, text, lo, hi, hint in fields:
-                value = getattr(self.settings, attr, None)
-                if value is None:
-                    continue
+                value = getattr(self.settings, attr)
                 hint = t(hint) if hint else ""
                 if isinstance(value, bool):
                     card.row(t(text), self.app.toggle(attr), hint=hint)
@@ -63,6 +61,7 @@ class ControlsPage(Page):
                 card.row(t(text), app.toggle(attr, haptic=True))
             row.addWidget(card, 1, Qt.AlignTop)
         self.column.addLayout(row)
+        self.add_sections(CONTROL_SECTIONS)
         self.column.addStretch()
 
 
@@ -135,44 +134,26 @@ class ProfilesPage(Page):
         return item.data(Qt.UserRole)
 
     def save(self):
-        name = self.name.text().strip()
-        if not name:
-            log.warning("Profile name is empty.")
-            return
-        final = profiles.save_profile(name, self.settings)
-        self.name.clear()
-        self.refresh()
-        log.info("Saved profile: %s%s", final, " (renamed, name taken)" if final != name else "")
+        if profiles.save_profile(self.name.text(), self.settings):
+            self.name.clear()
+            self.refresh()
 
     def load(self):
         name = self.selected()
         if name and profiles.apply_profile(name, self.settings):
             self.app.reload_widgets()
             self.refresh()
-            log.info("Loaded profile: %s", name)
 
     def delete(self):
         name = self.selected()
-        if name == preferences.DEFAULT_PROFILE_NAME:
-            log.warning("Default profile cannot be deleted.")
-        elif name and profiles.delete_profile(name):
+        if name and profiles.delete_profile(name):
             self.refresh()
-            log.info("Deleted profile: %s", name)
 
     def rename(self):
-        old, new = self.selected(), self.name.text().strip()
-        if not old:
-            return
-        if old == preferences.DEFAULT_PROFILE_NAME:
-            log.warning("Default profile cannot be renamed.")
-        elif not new:
-            log.warning("Type the new name in the name field first.")
-        elif final := profiles.rename_profile(old, new):
+        old = self.selected()
+        if old and profiles.rename_profile(old, self.name.text()):
             self.name.clear()
             self.refresh()
-            log.info("Renamed profile: %s -> %s%s", old, final, " (name taken)" if final != new else "")
-        else:
-            log.warning("Rename failed.")
 
     def export(self):
         item = self.list.currentItem()

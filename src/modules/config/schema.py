@@ -3,7 +3,7 @@
 A field is (attr, label, min, max, hint): min/max None = switch (bool) or text box (str).
 """
 
-# Per-trigger effect switches, highest priority first (the order effects.Controller applies them).
+# Per-trigger effect switches, highest priority first (the order forzahorizon.TriggerEffects applies them).
 TRIGGER_CONTROLS = [
     ("L2 - Brake", [
         ("enable_gear_shift_brake", "Shift thump"),
@@ -18,6 +18,15 @@ TRIGGER_CONTROLS = [
         ("enable_wheelspin_buzz", "Wheelspin buzz"),
         ("enable_idle_buzz", "Idle buzz"),
         ("enable_throttle_resistance", "Throttle stiffness"),
+    ]),
+]
+
+# Shown under the trigger switches on the Controls tab.
+CONTROL_SECTIONS = [
+    ("Haptics", [
+        ("enable_haptics", "Engine sound on the controller", None, None,
+         "Plays the game's sound on the controller's haptics while racing, so you feel the engine. Turn off "
+         "in-game vibration to feel it all the time; with it on, Forza's vibration wins and haptics fill the gaps."),
     ]),
 ]
 
@@ -61,6 +70,10 @@ SETTING_SECTIONS = [
         ("gear_shift_freq", "Thump speed (Hz)", 0, 255, ""),
         ("gear_shift_amp", "Thump strength", 0, 255, ""),
         ("gear_shift_duration_ms", "Thump length (ms)", 0.0, 2000.0, ""),
+    ]),
+    ("Haptics", [
+        ("haptics_engine_gain", "Engine sound strength (%)", 0, 300,
+         "100% is the game sound as if your speakers were at full volume, whatever your volume is."),
     ]),
 ]
 

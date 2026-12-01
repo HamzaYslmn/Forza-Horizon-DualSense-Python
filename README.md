@@ -241,15 +241,21 @@ Every effect (brake force, ABS buzz, gear thump, rev limiter, etc.) can be tweak
 
 ```
 src/
-├── main.py                          # Entry point
+├── main.py                         # Entry point
 └── modules/
-    ├── settings.py                  # 👈 the file you edit
+    ├── config/settings.py          # 👈 the file you edit
+    ├── session.py                  # backend start / stop (GUI, TUI, --headless)
+    ├── loop.py                     # per-packet loop
     ├── dualsense/
-    │   ├── main.py                              # HID layer
-    │   └── adaptive_trigger.py                 # generic effect primitives
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP parser
-        └── effects.py                          # Forza-aware Controller + animations
+    │   ├── device.py               # HID layer
+    │   ├── adaptive_trigger.py     # generic trigger effect primitives
+    │   └── haptics.py              # game sound -> haptic actuators
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP telemetry parser
+    │   ├── trigger_effects.py      # Forza-aware trigger effects
+    │   └── game_watch.py           # exit when the game closes
+    ├── dsx/                        # DSX mode
+    └── gui/, tui/                  # window (Qt) / terminal (Textual)
 ```
 
 ---
@@ -261,6 +267,16 @@ I have integrated DSX (DualSenseX) support. Due to DSX limitations, you might no
 ![DSX Configuration](docs/img/dsxconfig.png)
 
 To use it: in DSX open **Settings → Networking → Mod system**, turn on incoming UDP and **Let mods control adaptive triggers**; in this app turn on **System → DSX integration**. The port is read from DSX automatically. If triggers don't react, the Logs tab says why (for example a DSX switch that is off).
+
+---
+
+## 🎧 Haptics
+
+Feel the engine in your hands: the app sends the game's sound to the DualSense's haptic actuators while you race, over USB or Bluetooth. Turn it on in **Controls → Haptics**; the strength is in **Settings**.
+
+- Your speaker volume doesn't matter: the game sound is captured at full level (100% strength by default, adjustable).
+- Turn **off in-game vibration** to feel it all the time. With it on, Forza's vibration wins and haptics fill the gaps.
+- It plays whatever your speakers play during a race, music and voice chat included. On Linux it needs PulseAudio or PipeWire (over USB: the controller's 'Analog Surround 4.0' profile).
 
 ---
 
@@ -284,6 +300,10 @@ Built by **[HamzaYslmn](https://github.com/HamzaYslmn)**.
 - **[SeriousHamster](https://steamcommunity.com/)** — thank you for your Candy!
 
 A heartfelt thank you as well to the anonymous sponsors who quietly supported this project, and to everyone whose appreciation, kind words, and social media shares helped keep me motivated throughout the journey.
+
+### 📜 Third-party licenses
+
+The window UI uses **[Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/)** by The Qt Company, licensed under the **[GNU LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html)**. PySide6 is used unmodified. The launcher bundle installs it from PyPI on first run; the standalone binaries include it, and you can rebuild them against any compatible PySide6 version from this repository's source (`packaging/`). Other dependencies keep their own licenses (see `src/pyproject.toml`).
 
 ---
 *Built for an immersive racing experience*

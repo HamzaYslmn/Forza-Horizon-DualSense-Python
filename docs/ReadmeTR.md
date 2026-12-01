@@ -237,15 +237,21 @@ Her efekt (fren gücü, ABS titreşimi, vites darbesi, devir sınırlayıcı vb.
 
 ```
 src/
-├── main.py                          # Giriş noktası
+├── main.py                         # Giriş noktası
 └── modules/
-    ├── settings.py                  # 👈 düzenleyeceğiniz dosya
+    ├── config/settings.py          # 👈 düzenleyeceğiniz dosya
+    ├── session.py                  # arka ucu başlat / durdur (GUI, TUI, --headless)
+    ├── loop.py                     # paket döngüsü
     ├── dualsense/
-    │   ├── main.py                              # HID katmanı
-    │   └── adaptive_trigger.py                 # genel efekt ilkelleri
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP ayrıştırıcı
-        └── effects.py                          # Forza'ya özel Controller + animasyonlar
+    │   ├── device.py               # HID katmanı
+    │   ├── adaptive_trigger.py     # genel tetik efekti ilkelleri
+    │   └── haptics.py              # oyun sesi -> haptik motorlar
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP telemetri ayrıştırıcı
+    │   ├── trigger_effects.py      # Forza'ya özel tetik efektleri
+    │   └── game_watch.py           # oyun kapanınca çıkış
+    ├── dsx/                        # DSX modu
+    └── gui/, tui/                  # pencere (Qt) / terminal (Textual)
 ```
 
 ---

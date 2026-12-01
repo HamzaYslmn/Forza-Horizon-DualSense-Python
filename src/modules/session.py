@@ -33,6 +33,7 @@ class Session:
         self.on_exit = on_exit
         self.ds = None
         self.error = ""  # shown by status() until the next start/restart
+        self.haptics = None  # dualsense.haptics.Haptics while it runs
         self._listener = None
         self._thread = None
         self._stop = threading.Event()
@@ -43,7 +44,7 @@ class Session:
             self.ds = make_backend(s, s.enable_startup_pulse)
             self.ds.open()
             self._listener = forzahorizon.UDPListener(s.udp_host, s.udp_port, s.udp_timeout,
-                                                      s.udp_forward_to, s.udp_forward).__enter__()
+                                                      s.udp_forward_to, s.udp_forward).open()
         except OSError:
             log.exception("UDP bind failed on %s:%d", s.udp_host, s.udp_port)
             self.error = t("UDP port {port} is in use. Close the other listener or change the port in the "
@@ -54,34 +55,49 @@ class Session:
             self.error = t("Backend failed: {error}").format(error=exc)
             return
         log.info("In game: HUD & Gameplay -> Data Out: ON, IP %s, Port %d", s.udp_host, s.udp_port)
-        self._log_mode()
         self._start_loop()
+        self._sync_haptics()
 
-    def _log_mode(self):
-        s = self.settings
-        if s.use_dsx:
-            log.info("DSX mode: sending triggers to %s:%d", s.dsx_host, s.dsx_port)
+    def _sync_haptics(self):
+        """Run the haptics stream when it's switched on and the app drives the controller itself (not DSX)."""
+        want = self.settings.enable_haptics and self.ds is not None and not getattr(self.ds, "is_dsx", False)
+        if want and self.haptics is None:
+            from modules.dualsense.haptics import Haptics  # loads soundcard/numpy only when used
+            self.haptics = Haptics(self.settings, self.ds)
+            self.haptics.start()
+        elif not want and self.haptics is not None:
+            self.haptics.stop()
+            self.haptics = None
+        if self.settings.enable_haptics and getattr(self.ds, "is_dsx", False):
+            log.info("Haptics are off in DSX mode: DSX owns the controller")
 
-    def stop(self):
+    def _feed_haptics(self, t):
+        if self.haptics:
+            self.haptics.update(t)
+
+    def _stop_backend(self):
+        """Stop haptics (they write to the controller), the loop, and the controller; the UDP port stays."""
+        if self.haptics:
+            self.haptics.stop()
+            self.haptics = None
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=2.0)
             self._thread = None
-        with contextlib.suppress(Exception):  # shutting down: nothing useful to do with a close error
-            if self._listener:
-                self._listener.__exit__(None, None, None)
+        with contextlib.suppress(Exception):  # nothing useful to do with a close error here
             if self.ds:
                 self.ds.close()
+
+    def stop(self):
+        self._stop_backend()
+        if self._listener:
+            self._listener.close()
         self._listener = self.ds = None
 
     def restart_backend(self):
         """Swap HID <-> DSX in the background, keeping the UDP port."""
         def swap():
-            self._stop.set()
-            if self._thread:
-                self._thread.join(timeout=2.0)
-            if self.ds:
-                self.ds.close()
+            self._stop_backend()
             self._stop.clear()
             self.error = ""
             try:
@@ -91,16 +107,16 @@ class Session:
                 log.exception("Backend restart failed")
                 self.error = t("Backend failed: {error}").format(error=exc)
                 return
-            self._log_mode()
             if not self.settings.use_dsx:
                 log.info("HID mode: writing direct to DualSense")
             self._start_loop()
+            self._sync_haptics()
         threading.Thread(target=swap, daemon=True).start()
 
     def _start_loop(self):
         def run():
             try:
-                loop.run(self.ds, self._listener, self.settings, stop_event=self._stop)
+                loop.run(self.ds, self._listener, self.settings, self._stop, self._feed_haptics)
             except Exception:
                 log.exception("Telemetry loop crashed")
             if not self._stop.is_set():  # ended by itself: the game closed
@@ -121,6 +137,8 @@ class Session:
             self.restart_backend()
         elif attr == "language":
             set_language(value)
+        elif attr == "enable_haptics":
+            self._sync_haptics()
         elif attr == "check_for_updates":
             preferences.apply_update_check(value)  # zuv reads it on the next start
         elif ds and attr == "enable_reconnect":
@@ -150,12 +168,17 @@ class Session:
         if self.error:
             return "red", self.error
         if self.settings.use_dsx:
-            return ("blue", t("DSX: active")) if ds and ds.connected else ("red", t("DSX: off"))
+            return ("blue", t("DSX: active") + self._battery()) if ds and ds.connected else ("red", t("DSX: off"))
         if ds and getattr(ds, "persistent", False):
-            return "green", f"{t('connected')} - {t('latched')}"
+            return "green", f"{t('connected')} - {t('latched')}" + self._battery()
         if ds and ds.connected:
-            return "green", t("connected")
+            return "green", t("connected") + self._battery()
         return "red", t("waiting")
+
+    def _battery(self):
+        """Battery suffix for the status, e.g. " · 65%" with a bolt while charging; empty until reported."""
+        level = getattr(self.ds, "battery", None)
+        return f" · {level[0]}%{'⚡' if level[1] else ''}" if level else ""
 
     def haptic(self, on):
         """Short buzz on both triggers so a switch can be felt: stronger for on."""
