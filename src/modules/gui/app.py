@@ -3,6 +3,7 @@ import html
 import logging
 import logging.handlers
 import queue
+import signal
 import sys
 
 from PySide6.QtCore import QEvent, QLocale, QObject, QSize, Qt, QTimer, QUrl, Signal
@@ -283,6 +284,9 @@ class TriggerGUI(QMainWindow):
     # MARK: lifecycle
 
     def run(self):
+        # Ctrl+C in the terminal: close like the window's X. Python runs the handler at its next bytecode (the 100 ms
+        # log timer guarantees one); the default handler would raise inside a Qt callback, where Qt swallows it.
+        signal.signal(signal.SIGINT, lambda *_: self.close())
         self.show()
         QTimer.singleShot(0, self.session.start)
         self._timers = [QTimer(self, interval=ms, timeout=fn) for ms, fn in

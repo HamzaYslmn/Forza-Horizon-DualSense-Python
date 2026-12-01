@@ -142,8 +142,8 @@ class Session:
         ds = self.ds
         if self.error:
             return "red", self.error
-        level = getattr(ds, "battery", None)  # e.g. " · 65%" with a bolt while charging; empty until reported
-        battery = f" · {level[0]}%{'⚡' if level[1] else ''}" if level else ""
+        level = getattr(ds, "battery", None)  # (percent, charging); None until reported
+        battery = f" · {'⚡' if level[1] else '🪫' if level[0] <= 20 else '🔋'} {level[0]}%" if level else ""
         if self.settings.use_dsx:
             return ("blue", t("DSX: active") + battery) if ds and ds.connected else ("red", t("DSX: off"))
         if ds and getattr(ds, "persistent", False):
