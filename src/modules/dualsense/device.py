@@ -158,8 +158,8 @@ class DualSense:
     INPUT_IDLE_TIMEOUT_S = 3.0  # DualSense streams input at hundreds of Hz; silence this long = gone
     is_dsx = False
 
-    def __init__(self, startup_pulse_force=180, enable_startup_pulse=True, reconnect_interval_s=5.0,
-                 enable_reconnect=False, controller_lock_serial=""):
+    def __init__(self, settings, startup_pulse=False):
+        self.s = settings  # read live: reconnect switch and interval, controller lock, pulse force
         self.dev = None
         self.dev_serial = None
         self.lay = USB
@@ -171,11 +171,7 @@ class DualSense:
         self._running = False
         self._thread = None
         self._wake = threading.Event()  # set() and close() wake the I/O thread instead of polling
-        self._pulse_force = startup_pulse_force
-        self._enable_startup_pulse = enable_startup_pulse
-        self._reconnect_interval = reconnect_interval_s
-        self._enable_reconnect = enable_reconnect
-        self._lock_serial = controller_lock_serial  # "" = first found; falls back to that if missing
+        self._startup_pulse = startup_pulse
         self._ever_connected = False
         self._open_hinted = self._waiting_hinted = False
         self._last_attempt = -1e9
@@ -191,15 +187,15 @@ class DualSense:
     def persistent(self):
         """Latched: keep the handle after the first connect and ignore drops. On with HidHide (which can
         cloak the device mid-session) or when auto-reconnect is off."""
-        return self._ever_connected and (hidhide.is_detected() or not self._enable_reconnect)
+        return self._ever_connected and (hidhide.is_detected() or not self.s.enable_reconnect)
 
     def open(self):
         """Start the I/O thread. Never raises if the controller is absent."""
         log.info("HidHide: %s", "detected" if hidhide.is_detected() else "not detected")
-        if hidhide.is_detected() or not self._enable_reconnect:
+        if hidhide.is_detected() or not self.s.enable_reconnect:
             log.info("Latched mode: handle held silently after connect (HidHide detected or auto-reconnect off).")
         else:
-            log.info("Reconnect mode: auto-reconnect every %.0fs after drops", self._reconnect_interval)
+            log.info("Reconnect mode: auto-reconnect every %.0fs after drops", self.s.reconnect_interval_s)
         self._running = True
         self._thread = threading.Thread(target=self._io, daemon=True)
         self._thread.start()
@@ -219,31 +215,10 @@ class DualSense:
     def set_lights(self, lights):
         """See report(). Sent once, with the next report: the LEDs keep it, and later trigger reports leave them
         alone (so whoever else sets them, e.g. Steam, isn't overridden)."""
-        with self._lock:
-            self._lights, self._dirty = lights, True
+        with self._lock:  # merged per light: a hand-back still queued isn't lost when the other one changes
+            self._lights = tuple(old if new is None else new for new, old in zip(lights, self._lights))
+            self._dirty = True
         self._wake.set()
-
-    def set_reconnect_enabled(self, enabled):
-        if bool(enabled) == self._enable_reconnect:
-            return
-        self._enable_reconnect = bool(enabled)
-        self._wake.set()
-        if enabled:
-            log.info("Auto-reconnect enabled - drops will retry every %.0fs.", self._reconnect_interval)
-        else:
-            log.info("Auto-reconnect disabled%s.",
-                     " (HidHide detected - device will latch after connect)" if hidhide.is_detected() else "")
-
-    def set_reconnect_interval(self, interval_s):
-        if float(interval_s) == self._reconnect_interval:
-            return
-        self._reconnect_interval = float(interval_s)
-        self._wake.set()
-        log.info("Reconnect interval = %.1fs", self._reconnect_interval)
-
-    def set_selection(self, lock_serial):
-        """Controller to use on the next connect; force_reconnect() switches now."""
-        self._lock_serial = lock_serial
 
     def force_reconnect(self):
         """Drop the handle and reconnect now, even with auto-reconnect off (clears latched for one cycle)."""
@@ -287,11 +262,11 @@ class DualSense:
                          "(controller off, cable loose, or hidden by HidHide/Steam Input).")
         if not devices:
             if not self._waiting_hinted:
-                log.info("Waiting for DualSense - retrying every %.0fs", self._reconnect_interval)
+                log.info("Waiting for DualSense - retrying every %.0fs", self.s.reconnect_interval_s)
                 self._waiting_hinted = True
             return False
-        info = next((d for d in devices if self._lock_serial and d.get("serial_number") == self._lock_serial),
-                    devices[0])
+        lock = self.s.controller_lock_serial  # "" = first found; falls back to that if missing
+        info = next((d for d in devices if lock and d.get("serial_number") == lock), devices[0])
         try:
             dev = hid.device()
             dev.open_path(info["path"])
@@ -317,8 +292,8 @@ class DualSense:
         self._last_input_at = time.monotonic()
         log.info("DualSense connected (%s)%s", "BT" if self.lay["bt"] else "USB",
                  " - latched" if self.persistent else "")
-        if self._enable_startup_pulse:
-            pulse = (M_RIGID, (0, self._pulse_force))
+        if self._startup_pulse:
+            pulse = (M_RIGID, (0, self.s.startup_pulse_force))
             self._safe_write(report(self.lay, pulse, pulse))
             time.sleep(0.2)
             self._safe_write(report(self.lay, off(), off()))
@@ -341,8 +316,8 @@ class DualSense:
         self.battery = None  # the next controller reports its own
         if was_connected and self._running:  # not on shutdown
             suffix = f" ({reason})" if reason else ""
-            if self._enable_reconnect:
-                log.warning("DualSense disconnected%s - retrying every %.0fs", suffix, self._reconnect_interval)
+            if self.s.enable_reconnect:
+                log.warning("DualSense disconnected%s - retrying every %.0fs", suffix, self.s.reconnect_interval_s)
             else:
                 log.warning("DualSense disconnected%s - auto-reconnect is disabled "
                             "(enable it in the System tab to recover automatically).", suffix)
@@ -352,8 +327,8 @@ class DualSense:
             now = time.monotonic()
             if not self.connected:
                 # The first connect always retries; reconnects after a drop only with auto-reconnect on.
-                if (self._enable_reconnect or not self._ever_connected) and \
-                        now - self._last_attempt >= self._reconnect_interval:
+                if (self.s.enable_reconnect or not self._ever_connected) and \
+                        now - self._last_attempt >= self.s.reconnect_interval_s:
                     self._last_attempt = now
                     self._try_connect()
                 self._wake.wait(0.5)

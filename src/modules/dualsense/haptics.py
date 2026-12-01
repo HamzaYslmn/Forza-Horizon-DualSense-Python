@@ -16,8 +16,6 @@ import warnings
 from .device import HAPTICS_FRAMES
 
 log = logging.getLogger("fhds.haptics")
-warnings.filterwarnings("ignore", "data discontinuity", module="soundcard")  # a capture gap is just a short silence
-
 RATE = 3000  # Bluetooth stream
 PERIOD = HAPTICS_FRAMES / RATE  # 10.667 ms
 USB_RATE, USB_BLOCK = 48000, 256  # 5.3 ms blocks
@@ -68,6 +66,9 @@ class Haptics:
         except Exception as e:
             log.warning("Haptics: audio capture unavailable (%s)", e)
             return
+        # A capture gap (busy CPU, closing the app) is just a short silence. After the import: soundcard's own
+        # import puts an "always show" rule for it in front of any earlier one.
+        warnings.filterwarnings("ignore", "data discontinuity", module="soundcard")
         if sys.platform == "win32":
             import ctypes
             ctypes.windll.ole32.CoInitializeEx(None, 0)  # multithreaded, like soundcard's

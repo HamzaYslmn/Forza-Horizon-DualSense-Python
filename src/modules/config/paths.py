@@ -1,15 +1,5 @@
-"""Single source of truth for filesystem paths.
-
-All modules read paths from here, never recompute them. The same constants
-work across three execution modes:
-
-    dev          : `python main.py` from src/         ROOT = src/
-    zuv bundle   : extracted at runtime               ROOT = extracted folder
-    PyInstaller  : one-file frozen EXE                ROOT = MEIPASS (auto-wiped)
-
-Writable user data lives in VOLUME: the zuv bundle's volume (kept between updates),
-next to the EXE when frozen, src/data/ in dev.
-"""
+"""Every filesystem path, for all three ways the app runs: from source (src/), as the zuv bundle (its
+extracted folder) and as the PyInstaller EXE (MEIPASS). Writable user data lives in VOLUME."""
 import os
 import sys
 from pathlib import Path

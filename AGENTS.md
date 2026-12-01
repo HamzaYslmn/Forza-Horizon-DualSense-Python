@@ -13,7 +13,8 @@ $env:ZUV_AUTO_UPDATE="0"; uv run app/fhds.zuv.py         # run it without the up
 .\win_start.bat                                          # what users run (Linux: ./linux_start.sh)
 ```
 
-In game: Settings -> HUD and Gameplay -> Data Out ON, IP `127.0.0.1`, port `5300`.
+In game: Settings -> HUD and Gameplay -> Data Out ON, IP `127.0.0.1`, port `5300` (the app's `udp_host` / `udp_port`;
+IPv6: `::1`, another PC: `0.0.0.0` or `::`).
 
 ## Always test before reporting or merging
 
@@ -44,7 +45,7 @@ in it (`preferences.apply_update_check`). `ZUV_AUTO_UPDATE=1|0` overrides the to
 |---|---|
 | change a tunable or switch an effect off | `src/modules/config/settings.py` (all tunables live here) |
 | change persistence / profiles | `src/modules/config/preferences.py`, `profiles.py`; paths in `paths.py` |
-| change how an effect feels | `src/modules/dualsense/adaptive_trigger.py` (primitives), `src/modules/forzahorizon/trigger_effects.py` (game logic) |
+| change how an effect feels | `src/modules/dualsense/adaptive_trigger.py` (primitives; the unused ones and the preview are kept on purpose), `src/modules/forzahorizon/trigger_effects.py` (game logic) |
 | touch raw HID bytes | `src/modules/dualsense/device.py` (`report()` builds every output report) |
 | add a telemetry field | `src/modules/forzahorizon/telemetry.py` (`parse_packet` maps the whole packet; `UDPListener` receives and forwards) |
 | per-packet loop | `src/modules/loop.py`; exit-with-game in `forzahorizon/game_watch.py` |

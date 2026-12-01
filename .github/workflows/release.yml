@@ -125,7 +125,7 @@ jobs:
         run: |
           uvx --from "pyinstaller>=6.11.1" `
               --with PySide6-Essentials --with soundcard --with textual `
-              --with hidapi --with psutil --with dotenv `
+              --with hidapi --with psutil `
               pyinstaller "$Env:GITHUB_WORKSPACE\packaging\windows\fhds.spec" `
               --distpath "$Env:GITHUB_WORKSPACE\packaging\windows\dist" `
               --workpath "$Env:GITHUB_WORKSPACE\packaging\windows\build" `
@@ -163,7 +163,7 @@ jobs:
           tag="${{ needs.prepare.outputs.tag }}"
           uvx --from "pyinstaller>=6.11.1" \
               --with PySide6-Essentials --with soundcard --with textual \
-              --with hidapi --with psutil --with dotenv \
+              --with hidapi --with psutil \
               pyinstaller "$GITHUB_WORKSPACE/packaging/linux/fhds.spec" \
               --distpath "$GITHUB_WORKSPACE/packaging/linux/dist" \
               --workpath "$GITHUB_WORKSPACE/packaging/linux/build" \

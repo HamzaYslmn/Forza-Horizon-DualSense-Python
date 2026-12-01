@@ -40,7 +40,7 @@ class SettingsTab(VerticalScroll):
                 with Horizontal(classes="row"):
                     if isinstance(value, bool):
                         yield Switch(value=value, id=attr)
-                        yield Label(t(label), classes="field")
+                        yield Label(t(label))
                     else:
                         yield Label(t(label), classes="field")
                         if lo is None or attr in TYPED_ONLY:
@@ -105,10 +105,15 @@ class SettingsTab(VerticalScroll):
         self.reset_armed = not getattr(self, "reset_armed", False)  # the first click only arms it
         button.label = t("Click again to confirm reset") if self.reset_armed else t("Reset to defaults")
         if self.reset_armed:
+            self.set_timer(4, lambda: self._disarm(button))
             return
         preferences.reset(self.app.settings)
         self.app.reload_widgets()
         log.info("Settings reset to defaults.")
+
+    def _disarm(self, button):
+        self.reset_armed = False
+        button.label = t("Reset to defaults")
 
 
 class ControlsTab(SettingsTab):
@@ -139,7 +144,7 @@ class SystemTab(SettingsTab):
         self._devices = []
         yield Label(t("Controller"), classes="section")
         with Vertical(id="controller-hid-section"):  # hidden while DSX owns the controller
-            yield Label(t("Lock to controller"))
+            yield Label(t("Lock the app to a specific DualSense, or let it pick the first one."), classes="hint")
             yield RadioSet(*self._radio_buttons(), id="controller-radio")
             yield Button(t("Rescan"), id="controller-rescan")
         yield Label(t("DSX is active - controller managed by DSX. Disable DSX to select a controller here."),
@@ -154,10 +159,16 @@ class SystemTab(SettingsTab):
                 yield Label(t("Check for updates at launch"))
             yield Label(t("When off, ZUV will not prompt for updates on startup. "
                           "Toggle on and restart the app to check for a new release."), classes="hint")
-        yield from super().compose()
+        yield from super().compose()  # Game detection is the last section: its status line follows
+        yield Label("", id="game-status", classes="hint")
 
     def on_mount(self):
         self._show_dsx_state()
+        self._show_game()
+        self.set_interval(1.0, self._show_game)
+
+    def _show_game(self):
+        self.query_one("#game-status", Label).update(self.app.session.game_status())
 
     def _show_dsx_state(self):
         self.query_one("#controller-hid-section").display = not self.app.settings.use_dsx
@@ -217,7 +228,7 @@ class ProfilesTab(Vertical):
             yield Button(t("Rename"), id="profile-rename")
             yield Button(t("Delete"), id="profile-delete", variant="error")
         with Horizontal(classes="buttons"):
-            yield Input(placeholder=t("New profile name"), id="profile-name")
+            yield Input(placeholder=t("Name (for Save or Rename)"), id="profile-name")
             yield Button(t("Save profile"), id="profile-save", variant="success")
         yield Static(t("The Default profile resets on every launch to pick up new features and tuning. System tab "
                        "settings are preserved. Save a named profile to keep your own tuning."), classes="warn")
@@ -246,7 +257,7 @@ class ProfilesTab(Vertical):
     def _selected(self):
         item = self.query_one("#profile-list", ListView).highlighted_child
         if not (item and item.name):
-            log.warning("No profile selected.")
+            self.app.notify(t("No profile selected."), severity="warning", timeout=4)
             return ""
         return item.name
 
@@ -289,9 +300,11 @@ class ProfilesTab(Vertical):
 
     def _export(self):
         name = self._selected()
-        code = profiles.export_profile(name) if name else ""
+        if not name:
+            return
+        code = profiles.export_profile(name)
         if not code:
-            self._notify(t("No profile selected.") if not name else t("Export failed."), "warning")
+            self._notify(t("Export failed."), "warning")
             return
         self._input("share-code").value = code
         self.app.copy_to_clipboard(code)
@@ -341,12 +354,13 @@ class LogsTab(Vertical):
             yield Static(t("resume"), id="log-pause", classes="tb-action -active")  # paused until asked for
             yield Static(t("clear"), id="log-clear", classes="tb-action")
         yield Log(id="logs", highlight=False, max_lines=2000, auto_scroll=True)
-        yield Label(t("Paused: new lines aren't kept. Press resume to see them."), id="log-paused", classes="hint")
+        yield Label(t("Paused: only warnings and errors are kept. Press resume to see everything."),
+                    id="log-paused", classes="hint")
 
-    paused = True  # paused: new lines are dropped, not kept
+    paused = True  # paused: only warnings and errors are kept
 
-    def write(self, msg):
-        if not self.paused:
+    def write(self, msg, level):
+        if not self.paused or level >= logging.WARNING:
             self.query_one("#logs", Log).write_line(msg)
 
     def on_click(self, event):

@@ -1,8 +1,7 @@
 """Forza telemetry -> adaptive-trigger frames for L2 (brake) and R2 (throttle).
 
-  TriggerAnimations - every effect (ABS, gear shift, rev limiter, resistance...), with the timing state of
-                      effects that span frames.
-  TriggerEffects    - picks the effect each trigger plays this tick (see L2() / R2() for the priority order).
+  TriggerEffects    - every effect (ABS, gear shift, rev limiter, resistance...) and which one each trigger
+                      plays this tick (see L2() / R2() for the priority order).
   Redline           - where this car's rev limiter really is. rev_limit_ratio of it is the shift point, where
                       the redline buzz fires and the shift lights blink.
 """
@@ -91,7 +90,7 @@ class Redline:
 
 
 SWEEP_FROM = 0.6  # share of the idle..shift point span where the color sweep and the rev bar start
-IDLE_RGB = (0.0, 0.3, 1.0)  # not racing: calm blue
+IDLE = (10, 10, 10, 0, 0)  # not racing, or a light handed back: very dim white, player LEDs off
 
 
 def shift_lights(t, now, brightness):
@@ -99,22 +98,21 @@ def shift_lights(t, now, brightness):
     shift point while the player LEDs fill left to right like a rev bar; past it both blink at 5 Hz."""
     span = t.get("shift_rpm", 0) - t["idle_rpm"]
     if not t["on"] or t["rpm"] <= 0 or span <= 0:
-        rgb, leds = IDLE_RGB, 0
+        return IDLE if brightness else (0, 0, 0, 0, 2)  # already dim: brightness doesn't scale it, 0% is off
+    x = ((t["rpm"] - t["idle_rpm"]) / span - SWEEP_FROM) / (1 - SWEEP_FROM)
+    x = int(min(1.0, max(0.0, x)) * 16) / 16  # 16 steps: a new report only when the light visibly changes
+    if x < 1:
+        rgb, leds = colorsys.hsv_to_rgb((1 - x) / 3, 1, 1), 0b11111 << (5 - math.ceil(x * 5)) & 0b11111
     else:
-        x = ((t["rpm"] - t["idle_rpm"]) / span - SWEEP_FROM) / (1 - SWEEP_FROM)
-        x = int(min(1.0, max(0.0, x)) * 16) / 16  # 16 steps: a new report only when the light visibly changes
-        if x < 1:
-            rgb, leds = colorsys.hsv_to_rgb((1 - x) / 3, 1, 1), 0b11111 << (5 - math.ceil(x * 5)) & 0b11111
-        else:
-            rgb, leds = ((1, 0, 0), 0b11111) if int(now * 10) % 2 else ((0, 0, 0), 0)
+        rgb, leds = ((1, 0, 0), 0b11111) if int(now * 10) % 2 else ((0, 0, 0), 0)
     k = brightness / 100
     return *(round(c * 255 * k) for c in rgb), leds if k else 0, 0 if k > 2 / 3 else 1 if k > 1 / 3 else 2
 
 
 def handed_back(lights):
-    """What returns lights the app drove to how an untouched controller looks: lightbar blue, player LEDs and mic
-    LED off. A switched-off light then leaves nothing behind."""
-    return (0, 0, 128, 0, 0) if lights[0] else None, False if lights[1] is not None else None
+    """What the lights the app drove go back to: the idle lightbar (very dim white), player LEDs and mic LED off.
+    A switched-off light then leaves nothing bright behind."""
+    return IDLE if lights[0] else None, False if lights[1] is not None else None
 
 
 def abs_active(t, s):
@@ -124,15 +122,20 @@ def abs_active(t, s):
                  or max_abs(t, "tire_combined_slip") >= s.abs_combined_slip_threshold))
 
 
-# --- Animations -----------------------------------------------------------
+# --- Trigger effects ------------------------------------------------------
 
-class TriggerAnimations:
-    """Every trigger effect lives here. Methods return an HID frame or None."""
+class TriggerEffects:
+    """(L2, R2) frames per tick. Each trigger plays the FIRST effect in its chain that has something to say;
+    the order (numbered in L2() and R2()) is hand-tuned so the most informative effect wins. The effect
+    methods return a frame or None."""
 
     def __init__(self):
+        self.redline = Redline()
+        self.abs_led = False  # the ABS light (mic LED) this tick
+        self._abs_since = None
+        self._l2_in_wall = self._r2_in_wall = False
         self._prev_gear = None
-        self._shift_until = 0.0
-        self._rev_until = 0.0
+        self._shift_until = self._rev_until = 0.0
 
     def arm_shift(self, t, s, now):
         gear = t["gear"]
@@ -193,7 +196,7 @@ class TriggerAnimations:
         # Surface profile: tarmac amp is the reference, others scale off it.
         amp = s.wheelspin_amp
         if any(t[f"wheel_in_puddle_{w}"] > 0 for w in wheels):
-            return vibrate(130, 1)            # water: tarmac freq, slippery -> half amp
+            return vibrate(130, 1)            # water: tarmac freq, slippery -> barely any
         rumble = max_abs(t, "surface_rumble", wheels)
         if rumble > 0.30:                                    # gravel / rocks: chunky thump
             return vibrate(15, min(255, amp * 3))
@@ -221,26 +224,19 @@ class TriggerAnimations:
                            s.throttle_max_force, s.throttle_curve, s.throttle_wall_engage_at))
 
 
-# --- Trigger effects ------------------------------------------------------
-
-class TriggerEffects:
-    """(L2, R2) frames per tick. Each trigger plays the FIRST effect in its chain that has something to say;
-    the order (numbered in L2() and R2()) is hand-tuned so the most informative effect wins."""
-
-    def __init__(self, settings):
-        self.anim = TriggerAnimations()
-        self.redline = Redline()
-        self.wall = build_wall(settings.wall_zones)
-        self._l2_in_wall = False
-        self._r2_in_wall = False
-
     def update(self, t, s):
         if not t["on"]:
+            self.abs_led, self._abs_since = False, None
             return off(), off()
         now = time.monotonic()
         t["shift_rpm"] = s.rev_limit_ratio * self.redline.update(t, now)  # also read by shift_lights()
+        if abs_active(t, s):  # the ABS light blinks with the rumble: on for the first half of each abs_freq period
+            self._abs_since = self._abs_since or now
+            self.abs_led = int((now - self._abs_since) * s.abs_freq * 2) % 2 == 0
+        else:
+            self.abs_led, self._abs_since = False, None
         if s.enable_gear_shift or s.enable_gear_shift_brake:
-            self.anim.arm_shift(t, s, now)
+            self.arm_shift(t, s, now)
         return self.L2(t, s, now), self.R2(t, s, now)
 
     def L2(self, t, s, now):
@@ -248,12 +244,12 @@ class TriggerEffects:
 
         # 1. Gear shift thump - brief burst on shift, masks everything below
         if s.enable_gear_shift_brake:
-            shift = self.anim.shift_burst(s, now, brake, s.brake_wall_engage_at)
+            shift = self.shift_burst(s, now, brake, s.brake_wall_engage_at)
             if shift:
                 return shift
 
         # 2. ABS pulse - tire lockup under hard braking
-        pulse = self.anim.abs_pulse(t, s)
+        pulse = self.abs_pulse(t, s)
         if pulse:
             return pulse
 
@@ -261,36 +257,36 @@ class TriggerEffects:
         self._l2_in_wall = s.enable_gear_shift_brake and _wall_state(brake, self._l2_in_wall,
                                                                      s.brake_wall_engage_at, s.brake_wall_release_at)
         if self._l2_in_wall:
-            return self.wall
+            return build_wall(s.wall_zones)
 
         # 4. Static brake wall - optional fixed wall mid-travel; replaces ramp
         if s.enable_brake_static_wall:
             return build_brake_walls(s.brake_static_wall_at, s.brake_static_wall_force, s.wall_zones)
 
         # 5. Brake resistance - default rigid ramp
-        return self.anim.brake_resistance(t, s)
+        return self.brake_resistance(t, s)
 
     def R2(self, t, s, now):
         accel = t["accel"]
 
         # 1. Gear shift thump - brief burst on shift, masks everything below
         if s.enable_gear_shift:
-            shift = self.anim.shift_burst(s, now, accel, s.throttle_wall_engage_at)
+            shift = self.shift_burst(s, now, accel, s.throttle_wall_engage_at)
             if shift:
                 return shift
 
         # 2. Idle buzz - stationary with light throttle
-        idle = self.anim.idle_buzz(t, s, now)
+        idle = self.idle_buzz(t, s, now)
         if idle is not None:
             return idle
 
         # 3. Rev limiter buzz - rpm at/over the shift point, or handbrake-burnout
-        rev = self.anim.rev_buzz(t, s, now)
+        rev = self.rev_buzz(t, s, now)
         if rev:
             return rev
 
         # 4. Wheelspin buzz - driven wheels spinning, surface-aware amp/freq
-        spin = self.anim.wheelspin_buzz(t, s)
+        spin = self.wheelspin_buzz(t, s)
         if spin is not None:
             return spin
 
@@ -298,7 +294,7 @@ class TriggerEffects:
         self._r2_in_wall = s.enable_gear_shift and _wall_state(accel, self._r2_in_wall,
                                                                s.throttle_wall_engage_at, s.throttle_wall_release_at)
         if self._r2_in_wall:
-            return self.wall
+            return build_wall(s.wall_zones)
 
         # 6. Throttle resistance - default rigid ramp
-        return self.anim.throttle_ramp(t, s)
+        return self.throttle_ramp(t, s)

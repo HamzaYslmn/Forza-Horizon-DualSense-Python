@@ -1,14 +1,11 @@
 """All tunables in one place. Forces 0-255, frequencies in Hz."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass
 
 
 @dataclass
 class Settings:
     # MARK: UDP
-    udp_host: str = "127.0.0.1"               # bind address for Forza Data Out
+    udp_host: str = "127.0.0.1"               # listen address: 0.0.0.0 = other PCs too; IPv6: ::1 (this PC) or ::
     udp_port: int = 5300                      # match Forza HUD setting
     udp_timeout: float = 0.5                  # socket recv timeout (s)
     udp_forward: bool = False                 # mirror raw packets to udp_forward_to (off by default)
@@ -123,12 +120,11 @@ class Settings:
     dsx_port: int = 6969                      # match the port in DSX settings
 
     # MARK: System - language
-    # Module name in `lang/` (en, tr, zh, zh_tw, ja). Unknown codes fall back to English.
+    # Module name in `lang/` (en, de, ja, ru, tr, zh, zh_tw). Unknown codes fall back to English.
     language: str = "en"
 
     # MARK: System - auto exit
     # Closes when the game process disappears; telemetry-lost is a fallback for Task Manager kills.
     exit_on_game_close: bool = True
-    game_process_name_contains: tuple = ("forza",)   # substring match, case-insensitive
     game_poll_interval_s: float = 2.0                # psutil scan cadence
     telemetry_lost_exit_s: float = 60.0              # quit if no packets for this long after first packet

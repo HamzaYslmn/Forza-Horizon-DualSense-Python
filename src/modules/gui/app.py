@@ -58,8 +58,9 @@ class TriggerGUI(QMainWindow):
         icon = QIcon(str(paths.ICON_ICO if sys.platform == "win32" and paths.ICON_ICO.exists() else paths.ICON_PNG))
         self.qt.setWindowIcon(icon)
         self.setWindowTitle("FH DualSense")
-        self.resize(1040, 700)
-        self.setMinimumSize(720, 480)
+        # 1040x700, or the screen's free space minus the frame on small or scaled screens (1366x768, 150%+)
+        self.resize(QSize(1040, 700).boundedTo(self.screen().availableGeometry().size() - QSize(16, 48)))
+        self.setMinimumSize(760, 480)
         self._build()
         self._tray = self._make_tray(icon)
         handler = logging.handlers.QueueHandler(self._logs)
@@ -92,7 +93,7 @@ class TriggerGUI(QMainWindow):
         header.addLayout(titles, 1)
         self.profile_pill = W.label("", "pill")
         self.status_pill = W.label("", "pill")
-        self.status_pill.setMaximumWidth(340)
+        self.status_pill.setMaximumWidth(480)
         self.status_pill.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Preferred)  # never cut off; the title gives way
         self.pills = QBoxLayout(QBoxLayout.LeftToRight)  # side by side; stacked when the window is narrow
         self.pills.setSpacing(8)
@@ -258,8 +259,8 @@ class TriggerGUI(QMainWindow):
         tray = QSystemTrayIcon(icon, self)
         tray.setToolTip("FH DualSense")
         self._tray_menu = QMenu()  # kept on self: a menu without an owner gets garbage-collected
-        self._tray_menu.addAction("Show", self.show_window)
-        self._tray_menu.addAction("Quit", self.close)
+        self._tray_menu.addAction(t("Show"), self.show_window)
+        self._tray_menu.addAction(t("Quit"), self.close)
         tray.setContextMenu(self._tray_menu)
         tray.activated.connect(lambda reason: reason == QSystemTrayIcon.Trigger and self.show_window())
         return tray

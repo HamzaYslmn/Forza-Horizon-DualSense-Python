@@ -134,7 +134,7 @@ In Forza Horizon, open **Settings → HUD and Gameplay** and scroll to the botto
 | Data Out IP Port | **5300** |
 
 > [!NOTE]
-> In some versions of Forza, entering `127.0.0.1` as the IP address may not work. If the application doesn't receive telemetry, try entering `::1` (IPv6 loopback) instead.
+> The app listens on **System → Data Out IP Address** (default `127.0.0.1`). If `127.0.0.1` doesn't work in your Forza, write `::1` (IPv6) in both places. Forza on another PC: set the app to `0.0.0.0` (or `::` for IPv6 too) and enter this PC's network IP in Forza.
 
 <p align="center">
   <img src="docs/img/en.png" alt="English Settings" width="48%" style="border-radius: 8px;">
@@ -227,7 +227,7 @@ Every effect (brake force, ABS buzz, gear thump, rev limiter, etc.) can be tweak
 | Symptom | Fix |
 |---------|-----|
 | `DualSense gamepad interface not found` | Controller not connected, or HidHide is hiding it — allowlist `python.exe`. |
-| `No UDP packets yet` | Forza's Data Out is off, IP/port is wrong, Windows Firewall is blocking, or try changing the IP from `127.0.0.1` to `::1`. |
+| `No UDP packets yet` | Forza's Data Out is off, IP/port is wrong, Windows Firewall is blocking, or try `::1` instead of `127.0.0.1` (in Forza and in the app's System tab). |
 | Windows Defender / SmartScreen blocks `win_start.bat` | 1. On the blue "Windows protected your PC" screen, click **"More info"**.<br>2. Click the **"Run anyway"** button that appears at the bottom. (The script only downloads required dependencies.) |
 | Triggers feel weak | Raise `brake_max_force` / `throttle_max_force`, or lower the matching `curve`. |
 | Triggers feel like a brick wall | Lower `brake_max_force` / `throttle_max_force`, or raise the matching `curve`. |
@@ -285,7 +285,7 @@ Feel the game's sound in your hands while you race, over USB or Bluetooth. Turn 
 In **Controls → Lights**:
 
 - **Shift lights**: the lightbar turns from green to red as the revs climb, the player LEDs fill up like a rev bar, and both blink at the rev limiter. The app learns each car's real limiter (where Forza cuts power at full throttle), so the redline buzz fires at the right rpm too.
-- **ABS light**: the mic LED lights up while ABS works.
+- **ABS light**: the mic LED blinks with the ABS rumble.
 
 Brightness is in **Settings → Lights**. In DSX mode DSX keeps the lights.
 

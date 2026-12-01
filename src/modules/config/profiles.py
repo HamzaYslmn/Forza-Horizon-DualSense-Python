@@ -5,6 +5,7 @@ import logging
 import zlib
 
 from . import preferences
+from .settings import Settings
 
 log = logging.getLogger("fhds")
 
@@ -46,7 +47,6 @@ def _write_store(profs: dict, active: str) -> None:
 
 
 def _defaults() -> dict:
-    from .settings import Settings
     return preferences._profile_fields(Settings())
 
 

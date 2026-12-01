@@ -6,7 +6,7 @@ import webbrowser
 from rich.markup import escape
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal
-from textual.widgets import Button, Header, Input, Static, Switch, TabbedContent, TabPane
+from textual.widgets import Button, Input, Static, Switch, TabbedContent, TabPane
 
 from lang import set_language, t
 from modules.config import preferences, profiles
@@ -33,16 +33,17 @@ class _LogHandler(logging.Handler):
             return
         msg = self.format(record)
         if threading.get_ident() == self.app._thread_id:
-            self.app.write_log(msg)
+            self.app.write_log(msg, record.levelno)
         else:
-            self.app.call_from_thread(self.app.write_log, msg)
+            self.app.call_from_thread(self.app.write_log, msg, record.levelno)
 
 
 class TriggerTUI(App):
     CSS = """
     Screen { background: $surface; }
     #topbar, #bottombar { height: 1; background: $boost; }
-    #topbar { dock: top; }
+    #topbar { dock: top; height: auto; max-height: 4; }
+    #status { height: auto; }
     #bottombar { dock: bottom; }
     #profile { width: auto; padding: 0 2; color: $accent; text-style: bold; }
     #status { width: 1fr; padding: 0 2; text-align: center; }
@@ -71,7 +72,10 @@ class TriggerTUI(App):
     .warn { width: 1fr; height: auto; color: $warning; padding: 1 0; }
     ControlsTab .grid, ControlsTab .column { height: auto; }
     ControlsTab .column { width: 1fr; padding: 0 1; }
-    App.-narrow ControlsTab .grid { layout: vertical; }
+    ControlsTab .column .row Label { width: 1fr; }
+    .-narrow ControlsTab .grid { layout: vertical; }
+    .-narrow .row Label.field { width: 20; }
+    .-narrow .row RangeSlider { min-width: 8; }
     #reset-settings { width: 1fr; margin: 2 0 1 0; }
     #controller-hid-section, #controller-radio { height: auto; }
     #controller-hid-section > * { margin: 0 1; }
@@ -80,7 +84,6 @@ class TriggerTUI(App):
     .buttons { height: auto; margin: 0 0 1 0; }
     .buttons Input { width: 1fr; }
     .buttons Button { margin: 0 0 0 1; }
-    App.-narrow .buttons { layout: vertical; }
     LogsTab .toolbar { height: 1; padding: 0 1; background: $boost; }
     LogsTab .caption { color: $text-muted; padding: 0 1 0 0; }
     LogsTab .tb-action { width: auto; padding: 0 2; margin: 0 1 0 0; background: $panel; }
@@ -100,7 +103,6 @@ class TriggerTUI(App):
         self.tearing_down = False
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
         with Horizontal(id="topbar"):
             yield Static("", id="profile")
             yield Static("", id="status")
@@ -121,7 +123,6 @@ class TriggerTUI(App):
 
     def on_mount(self):
         self.title = "FH DualSense"
-        self.sub_title = f"UDP {self.settings.udp_host}:{self.settings.udp_port}"
         handler = _LogHandler(self)
         handler.setFormatter(logging.Formatter("%(asctime)s %(message)s", datefmt="%H:%M:%S"))
         logging.getLogger().handlers[:] = [handler]
@@ -139,15 +140,16 @@ class TriggerTUI(App):
 
     def refresh_status(self):
         color, text = self.session.status()
-        self.query_one("#status", Static).update(f"DualSense: [bold {STATUS_COLORS[color]}]{escape(text)}[/]")
+        for status in self.query("#status"):  # none while the app is shutting down and the timer fires late
+            status.update(f"DualSense: [bold {STATUS_COLORS[color]}]{escape(text)}[/]")
 
     def refresh_profile(self):
         active = profiles.load_profiles().get("active") or t("(none)")
         self.query_one("#profile", Static).update(f"{t('Profile')}: {escape(active)}")
 
-    def write_log(self, msg):
+    def write_log(self, msg, level):
         for tab in self.query(LogsTab):
-            tab.write(msg)
+            tab.write(msg, level)
 
     def reload_widgets(self):
         """After a profile load or reset: show the new values without saving them again."""

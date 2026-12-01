@@ -6,11 +6,7 @@ import threading
 import traceback
 from datetime import datetime
 
-from dotenv import load_dotenv
-
-load_dotenv("./dev.env")
-
-from modules.config import Settings, paths, preferences  # noqa: E402
+from modules.config import Settings, paths, preferences
 
 log = logging.getLogger("fhds")
 CRASH_LOG = paths.VOLUME / "crash.log"  # written only on an unhandled exception
@@ -60,7 +56,7 @@ def _confirm(prompt):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="FH DualSense adaptive triggers (Steam keeps rumble)")
-    p.add_argument("--host", default="127.0.0.1", help="UDP bind address")
+    p.add_argument("--host", default=None, help="Listen address (saved one by default; IPv6: ::1)")
     p.add_argument("--port", type=int, default=None, help="UDP port")
     p.add_argument("--debug", action="store_true", help="Verbose per-packet logs (--headless)")
     p.add_argument("--headless", action="store_true", help="No window: console logs only")
@@ -80,7 +76,8 @@ if __name__ == "__main__":
             sys.exit(1)
         preferences.reset_file()
         preferences.load(settings)
-    settings.udp_host = args.host
+    if args.host:
+        settings.udp_host = args.host
     if args.port is not None:
         settings.udp_port = args.port
 

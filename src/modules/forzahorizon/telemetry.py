@@ -1,7 +1,9 @@
 """Forza Horizon Data Out over UDP: receive (always the newest packet), parse, optionally forward a copy.
 
-Packet = 324 bytes; offsets verified against the FH Data Out spec.
+Packet = 324 bytes, little-endian, the Forza Horizon 6 Data Out layout (FH4/FH5 send the same bytes); the last
+byte is padding.
 """
+import contextlib
 import logging
 import socket
 import struct
@@ -20,7 +22,6 @@ def parse_packet(p: bytes) -> dict:
     I = lambda o: struct.unpack_from("<I", p, o)[0]  # noqa: E731
     H = lambda o: struct.unpack_from("<H", p, o)[0]  # noqa: E731
 
-    # Format specified by the Forza Motorsport Data Out documentation
     return {
         "on": i(0) != 0,
         "timestamp_ms": I(4),
@@ -55,10 +56,10 @@ def parse_packet(p: bytes) -> dict:
         "wheel_on_rumble_strip_fr": i(120),
         "wheel_on_rumble_strip_rl": i(124),
         "wheel_on_rumble_strip_rr": i(128),
-        "wheel_in_puddle_fl": i(132),
-        "wheel_in_puddle_fr": i(136),
-        "wheel_in_puddle_rl": i(140),
-        "wheel_in_puddle_rr": i(144),
+        "wheel_in_puddle_fl": f(132),  # depth of the water under the wheel, 0 = dry
+        "wheel_in_puddle_fr": f(136),
+        "wheel_in_puddle_rl": f(140),
+        "wheel_in_puddle_rr": f(144),
         "surface_rumble_fl": f(148),
         "surface_rumble_fr": f(152),
         "surface_rumble_rl": f(156),
@@ -80,10 +81,10 @@ def parse_packet(p: bytes) -> dict:
         "car_performance_index": i(220),
         "drive_train": i(224),
         "num_cylinders": i(228),
-        # FH6 inserted 3 fields here (garbage values on older titles)
-        "car_group": I(232),
-        "smashable_vel_diff": f(236),
-        "smashable_mass": f(240),
+        # FH6 names these 12 bytes (FH4/FH5 sent them unnamed)
+        "car_group": I(232),  # 0 cars, 1 trucks, 2 buggies, 3 drift, 4 rally, 5 track day, 6 formula (unofficial)
+        "smashable_vel_diff": f(236),  # m/s, last smashable hit; 0 outside collisions
+        "smashable_mass": f(240),  # kg
         "position_x": f(244),
         "position_y": f(248),
         "position_z": f(252),
@@ -118,76 +119,61 @@ def _forward_targets(spec):
     """'host:port, host:port' -> [(host, port)]; a bad entry is warned about and skipped."""
     out = []
     for raw in filter(None, (part.strip() for part in spec.split(","))):
-        host, _, port = raw.rpartition(":")
+        host, _, port = raw.rpartition(":")  # IPv6 works with or without brackets: [::1]:5301, ::1:5301
         try:
-            out.append((host, int(port)))
+            out.append((host.strip("[]"), int(port)))
         except ValueError:
             log.warning("Ignoring bad forward target %r (expected host:port)", raw)
     return out
 
 
 class UDPListener:
-    """Receives Forza's packets on one dual-stack socket (IPv4 and IPv6 localhost both work; IPv4-only as a
-    fallback) and hands out only the newest. With forwarding on, every packet is also copied, byte for byte,
-    to other apps (e.g. SimHub); localhost UDP sends don't block, so that stays inline."""
+    """Receives Forza's packets on `host` (IPv4 like 127.0.0.1 or 0.0.0.0, IPv6 like ::1; "::" takes IPv4 too) and
+    hands out only the newest. With forwarding on, every packet is also copied, byte for byte, to other apps (e.g.
+    SimHub); localhost UDP sends don't block, so that stays inline."""
 
     def __init__(self, host, port, timeout=0.5, forward_to="", forward_enabled=True):
-        self.host = host
+        self.host = host.strip().strip("[]") or "127.0.0.1"
         self.port = port
         self.timeout = timeout
         self.sock = None
         self._warned_sizes = set()
         self._targets = _forward_targets(forward_to) if forward_enabled else []
-        self._out = None
+        self._out = {}  # one sending socket per address family the targets need
         self._forward_warned = False
 
     def open(self):
-        self.sock = self._bind_dual_stack() or self._bind_ipv4()
-        if self.sock is None:
-            raise OSError(f"UDP port {self.port} could not be bound (in use, blocked, or invalid host {self.host!r})")
-        self.sock.settimeout(self.timeout)
-        if self._targets:
-            self._out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            for host, port in self._targets:
-                log.info("Forwarding raw telemetry to %s:%d", host, port)
+        v6 = ":" in self.host
+        s = socket.socket(socket.AF_INET6 if v6 else socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            if self.host == "::":  # every IPv6 address, and IPv4 too
+                s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+            with contextlib.suppress(OSError):  # a smaller buffer keeps fewer stale packets; not essential
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+            s.bind((self.host, self.port))
+        except OSError as e:
+            s.close()
+            raise OSError(f"UDP {self.host} port {self.port} could not be bound: {e}") from e
+        log.info("UDP listening on %s", f"[{self.host}]:{self.port}" if v6 else f"{self.host}:{self.port}")
+        s.settimeout(self.timeout)
+        self.sock = s
+        for host, port in self._targets:
+            family = socket.AF_INET6 if ":" in host else socket.AF_INET
+            if family not in self._out:
+                self._out[family] = socket.socket(family, socket.SOCK_DGRAM)
+            log.info("Forwarding raw telemetry to %s:%d", host, port)
         return self
 
     def close(self):
-        for sock in (self.sock, self._out):
+        for sock in (self.sock, *self._out.values()):
             if sock:
                 sock.close()
-        self.sock = self._out = None
-
-    def _bind_dual_stack(self):
-        try:
-            s = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
-            s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
-            s.bind(("::", self.port))
-            log.info("UDP listening on [::]:%d (IPv4+IPv6)", self.port)
-            return s
-        except OSError as e:
-            log.warning("Dual-stack bind failed, falling back to IPv4: %s", e)
-            return None
-
-    def _bind_ipv4(self):
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            try:
-                s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
-            except OSError as e:
-                log.warning("SO_RCVBUF rejected: %s", e)
-            s.bind((self.host, self.port))
-            log.info("UDP listening on %s:%d (IPv4)", self.host, self.port)
-            return s
-        except OSError as e:
-            log.warning("IPv4 bind on %s:%d failed: %s", self.host, self.port, e)
-            return None
+        self.sock, self._out = None, {}
 
     def _forward(self, pkt):
         for addr in self._targets:  # a forward error must not stall telemetry: warn once, keep going
             try:
-                self._out.sendto(pkt, addr)
+                self._out[socket.AF_INET6 if ":" in addr[0] else socket.AF_INET].sendto(pkt, addr)
             except OSError as e:
                 if not self._forward_warned:
                     self._forward_warned = True

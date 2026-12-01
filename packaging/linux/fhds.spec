@@ -5,8 +5,7 @@ One-file ELF binary. On launch the bootloader extracts everything into a
 temp dir (MEIPASS) and auto-deletes it on exit. No Windows VERSIONINFO and
 no embedded icon (PyInstaller can't embed an icon into a bare ELF).
 
-Build:
-    packaging/linux/build_elf.sh
+Built by .github/workflows/release.yml (job "elf").
 """
 
 from pathlib import Path

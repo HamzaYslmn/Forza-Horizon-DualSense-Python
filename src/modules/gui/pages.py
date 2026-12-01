@@ -4,7 +4,7 @@ import logging
 import os
 import threading
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QBoxLayout, QButtonGroup, QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem,
                                QPlainTextEdit, QRadioButton, QScrollArea, QVBoxLayout, QWidget)
 
@@ -31,9 +31,13 @@ class Page(QScrollArea):
         self.column = QVBoxLayout(body)
         self.column.setContentsMargins(28, 4, 28, 28)
         self.column.setSpacing(16)
+        body.setMaximumWidth(1100)
+        self.setAlignment(Qt.AlignHCenter)
         self.setWidget(body)
 
     def add_sections(self, sections):
+        """One card per section; returns them by title."""
+        cards = {}
         for title, fields in sections:
             card = W.Card(t(title))
             for attr, text, lo, hi, hint in fields:
@@ -48,6 +52,8 @@ class Page(QScrollArea):
                 else:
                     card.row(t(text), *self.app.number(attr, lo, hi), hint=hint)
             self.column.addWidget(card)
+            cards[title] = card
+        return cards
 
 
 class ControlsPage(Page):
@@ -83,7 +89,7 @@ class ProfilesPage(Page):
         top.addWidget(saved, 3)
 
         new = W.Card(t("Save current settings"))
-        self.name = QLineEdit(placeholderText=t("New profile name"))
+        self.name = QLineEdit(placeholderText=t("Name (for Save or Rename)"))
         self.name.returnPressed.connect(self.save)
         new.box.addWidget(self.name)
         new.box.addWidget(W.button(t("Save profile"), self.save, "primary"))
@@ -129,7 +135,7 @@ class ProfilesPage(Page):
     def selected(self):
         item = self.list.currentItem()
         if item is None:
-            log.warning("No profile selected.")
+            self.app.toast(t("No profile selected."))
             return ""
         return item.data(Qt.UserRole)
 
@@ -156,11 +162,9 @@ class ProfilesPage(Page):
             self.refresh()
 
     def export(self):
-        item = self.list.currentItem()
-        if item is None:
-            self.app.toast(t("No profile selected."))
+        name = self.selected()
+        if not name:
             return
-        name = item.data(Qt.UserRole)
         code = profiles.export_profile(name)
         if not code:
             self.app.toast(t("Export failed."))
@@ -198,10 +202,15 @@ class SettingsPage(Page):
         self.reset_armed = not self.reset_armed  # the first click only arms it
         self.reset_btn.setText(t("Click again to confirm reset") if self.reset_armed else t("Reset to defaults"))
         if self.reset_armed:
+            QTimer.singleShot(4000, self._disarm)
             return
         preferences.reset(self.settings)
         self.app.reload_widgets()
         log.info("Settings reset to defaults.")
+
+    def _disarm(self):
+        self.reset_armed = False
+        self.reset_btn.setText(t("Reset to defaults"))
 
 
 class SystemPage(Page):
@@ -231,8 +240,11 @@ class SystemPage(Page):
                         hint=t("When off, ZUV will not prompt for updates on startup. "
                                "Toggle on and restart the app to check for a new release."))
         self.column.addWidget(updates)
-        self.add_sections(SYSTEM_SECTIONS)
+        self.game = W.label("", "hint", wrap=True)
+        self.add_sections(SYSTEM_SECTIONS)["Game detection"].box.addWidget(self.game)
         self.column.addStretch()
+        QTimer(self, interval=1000, timeout=self.show_game).start()
+        self.show_game()
 
         app.changed.connect(self.on_changed)
         self.on_changed("use_dsx")
@@ -244,6 +256,9 @@ class SystemPage(Page):
             self.dsx_note.setVisible(self.settings.use_dsx)
         if attr in ("controller_lock_serial", ""):
             self.show_devices(self.devices)
+
+    def show_game(self):
+        self.game.setText(self.app.session.game_status())
 
     def scan(self):
         def work():
@@ -333,7 +348,7 @@ class LogsPage(QWidget):
         bar.addSpacing(12)
         self.pause_btn = W.button(t("resume"), self.toggle_pause)
         self.pause_btn.setCheckable(True)
-        self.pause_btn.setChecked(True)  # paused until asked for: nothing is kept meanwhile
+        self.pause_btn.setChecked(True)  # paused until asked for: only warnings and errors are kept
         bar.addWidget(self.pause_btn)
         bar.addWidget(W.button(t("clear"), lambda: self.view.clear()))
         bar.addStretch()
@@ -341,7 +356,7 @@ class LogsPage(QWidget):
         self.view = QPlainTextEdit(readOnly=True)
         self.view.setLineWrapMode(QPlainTextEdit.NoWrap)
         self.view.setMaximumBlockCount(2000)  # Qt drops the oldest lines
-        self.view.setPlaceholderText(t("Paused: new lines aren't kept. Press resume to see them."))
+        self.view.setPlaceholderText(t("Paused: only warnings and errors are kept. Press resume to see everything."))
         col.addWidget(self.view, 1)
 
     @staticmethod
@@ -353,7 +368,7 @@ class LogsPage(QWidget):
         self.pause_btn.setText(t("resume") if self.pause_btn.isChecked() else t("pause"))
 
     def write(self, level, msg):
-        if self.pause_btn.isChecked():  # paused: dropped, not kept
+        if self.pause_btn.isChecked() and level not in ("WARNING", "ERROR", "CRITICAL"):  # paused: dropped
             return
         bar = self.view.verticalScrollBar()
         follow = bar.value() == bar.maximum()  # scrolled up to read: stay there

@@ -27,11 +27,15 @@ CONTROL_SECTIONS = [
         ("enable_shift_lights", "Shift lights", None, None,
          "The lightbar turns from green to red as the revs climb, "
          "the player LEDs fill up like a rev bar, and both blink at the limiter."),
-        ("enable_abs_light", "ABS light", None, None, "The mic LED lights up while ABS works."),
+        ("enable_abs_light", "ABS light", None, None, "The mic LED blinks with the ABS rumble."),
+        ("light_brightness", "Light brightness (%)", 0, 100,
+         "0% turns them off."),
     ]),
     ("Haptics", [
         ("enable_haptics", "Engine sound on the controller", None, None,
          "Feel the game's sound through the controller while racing. When Forza vibrates, you feel Forza instead."),
+        ("haptics_engine_gain", "Engine sound strength (%)", 0, 500,
+         "100% = the game's full sound."),
     ]),
 ]
 
@@ -77,14 +81,6 @@ SETTING_SECTIONS = [
         ("gear_shift_amp", "Thump strength", 0, 255, ""),
         ("gear_shift_duration_ms", "Thump length (ms)", 0.0, 2000.0, ""),
     ]),
-    ("Lights", [
-        ("light_brightness", "Light brightness (%)", 0, 100,
-         "0% turns them off."),
-    ]),
-    ("Haptics", [
-        ("haptics_engine_gain", "Engine sound strength (%)", 0, 500,
-         "100% = the game's full sound."),
-    ]),
 ]
 
 SYSTEM_SECTIONS = [
@@ -95,9 +91,11 @@ SYSTEM_SECTIONS = [
         ("dsx_port", "Port", 1, 65535, "Default 6969. Used only when DSX doesn't publish its own port."),
     ]),
     ("Forza telemetry (applies on next launch)", [
+        ("udp_host", "Data Out IP Address", None, None,
+         "127.0.0.1 = Forza on this PC. 0.0.0.0 = Forza on another PC too (enter this PC's network IP in Forza). "
+         "For IPv6 write ::1, or :: for every address."),
         ("udp_port", "Data Out IP Port", 1, 65535,
-         "In Forza: Settings > HUD and Gameplay. Turn Data Out on, set Data Out IP Address to 127.0.0.1 "
-         "(or ::1 if nothing arrives) and Data Out IP Port to this number."),
+         "In Forza: Settings > HUD and Gameplay. Turn Data Out on and enter the same address and port there."),
         ("udp_forward", "Forward telemetry", None, None,
          "Send a copy of every packet to other apps (e.g. SimHub), so they can read Forza at the same time."),
         ("udp_forward_to", "Forward to", None, None,
@@ -116,5 +114,5 @@ SYSTEM_SECTIONS = [
 
 TYPED_ONLY = ("udp_port", "dsx_port")  # numbers you type, not drag
 
-RANGES = {attr: (lo, hi) for sections in (SETTING_SECTIONS, SYSTEM_SECTIONS)
+RANGES = {attr: (lo, hi) for sections in (CONTROL_SECTIONS, SETTING_SECTIONS, SYSTEM_SECTIONS)
           for _, fields in sections for attr, _label, lo, hi, _hint in fields if lo is not None}

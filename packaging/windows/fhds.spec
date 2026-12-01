@@ -5,8 +5,7 @@ One-file, windowed (no console). On launch the bootloader extracts everything
 into %TEMP%\\_MEIxxxxxx (MEIPASS) and auto-deletes it on exit. Recent PyInstaller
 versions also handle WM_QUERYENDSESSION so cleanup runs on Windows shutdown.
 
-Build:
-    packaging\\windows\\build_exe.bat
+Built by .github/workflows/release.yml (job "exe").
 """
 
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Direct /dev/hidraw shim — Linux fallback for the libusb-built hidapi wheel
+"""Direct /dev/hidraw shim - Linux fallback for the libusb-built hidapi wheel
 that can't claim the gamepad interface owned by the hid-playstation driver."""
 import array
 import fcntl

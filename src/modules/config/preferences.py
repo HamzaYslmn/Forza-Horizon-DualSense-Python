@@ -36,10 +36,11 @@ def apply_update_check(enabled: bool) -> None:
     except (OSError, ValueError) as e:
         log.warning("Could not update %s: %s", paths.ZUV_SETTINGS, e)
 
-# System fields — shared across profiles and preserved across launches.
+# System fields - shared across profiles and preserved across launches.
 # Everything else lives in the active profile and is wiped from Default each launch.
 GLOBAL_FIELDS = frozenset({
     "enable_haptics",
+    "udp_host",
     "udp_port",
     "udp_forward",
     "udp_forward_to",

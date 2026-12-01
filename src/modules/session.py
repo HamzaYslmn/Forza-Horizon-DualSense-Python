@@ -23,8 +23,7 @@ def make_backend(s, startup_pulse):
     """DualSense over HID, or DSXClient over UDP: same set/open/close/connected surface."""
     if s.use_dsx:
         return dsx.DSXClient(s.dsx_host, s.dsx_port, s.startup_pulse_force, startup_pulse)
-    return dualsense.DualSense(s.startup_pulse_force, startup_pulse, s.reconnect_interval_s,
-                               s.enable_reconnect, s.controller_lock_serial)
+    return dualsense.DualSense(s, startup_pulse)
 
 
 class Session:
@@ -36,6 +35,7 @@ class Session:
         self._listener = None
         self._thread = None
         self._stop = threading.Event()
+        self.watcher = forzahorizon.GameWatcher()  # outlives backend restarts: game_status() reads it
 
     def start(self):
         s = self.settings
@@ -45,15 +45,16 @@ class Session:
             self._listener = forzahorizon.UDPListener(s.udp_host, s.udp_port, s.udp_timeout,
                                                       s.udp_forward_to, s.udp_forward).open()
         except OSError:
-            log.exception("UDP bind failed on %s:%d", s.udp_host, s.udp_port)
-            self.error = t("UDP port {port} is in use. Close the other listener or change the port in the "
-                           "System tab.").format(port=s.udp_port)
+            log.exception("UDP bind failed on %s port %d", s.udp_host, s.udp_port)
+            self.error = t("Can't listen on {host} port {port}: the port is in use or the address isn't this PC's. "
+                           "Change it in the System tab.").format(host=s.udp_host, port=s.udp_port)
             return
         except Exception as exc:
             log.exception("Backend startup failed")
             self.error = t("Backend failed: {error}").format(error=exc)
             return
-        log.info("In game: HUD & Gameplay -> Data Out: ON, IP %s, Port %d", s.udp_host, s.udp_port)
+        shown = "this PC's network IP" if s.udp_host.strip("[] ") in ("0.0.0.0", "::") else s.udp_host
+        log.info("In game: HUD & Gameplay -> Data Out: ON, IP %s, Port %d", shown, s.udp_port)
         self._start_loop()
 
     def _stop_backend(self):
@@ -93,7 +94,7 @@ class Session:
     def _start_loop(self):
         def run():
             try:
-                loop.run(self.ds, self._listener, self.settings, self._stop)
+                loop.run(self.ds, self._listener, self.settings, self._stop, self.watcher)
             except Exception:
                 log.exception("Telemetry loop crashed")
             if not self._stop.is_set():  # ended by itself: the game closed
@@ -116,11 +117,7 @@ class Session:
             set_language(value)
         elif attr == "check_for_updates":
             preferences.apply_update_check(value)  # zuv reads it on the next start
-        elif ds and attr == "enable_reconnect":
-            ds.set_reconnect_enabled(value)  # the DSX client ignores these
-        elif ds and attr == "reconnect_interval_s":
-            ds.set_reconnect_interval(value)
-        return True
+        return True  # the controller reads its own settings (reconnect, lock) live
 
     def lock_controller(self, serial, devices):
         """Use this controller ("" = first found): buzz it so you can see which one it is, then switch."""
@@ -129,13 +126,19 @@ class Session:
             threading.Thread(target=dualsense.identify_pulse, args=(info,),
                              kwargs={"force": self.settings.startup_pulse_force}, daemon=True).start()
         self.set("controller_lock_serial", serial)
-        if self.ds:
-            self.ds.set_selection(serial)
-            if serial and serial != self.attached_serial():
-                self.ds.force_reconnect()
+        if self.ds and serial and serial != self.attached_serial():
+            self.ds.force_reconnect()
 
     def attached_serial(self):
         return getattr(self.ds, "dev_serial", "") if self.ds and self.ds.connected else ""
+
+    def game_status(self):
+        """The Game detection line, e.g. "Running: forzahorizon6.exe (PID 26392), since 21:42"."""
+        w, clock = self.watcher, lambda epoch: time.strftime("%H:%M", time.localtime(epoch))
+        if w.game:
+            name, pid, started = w.game
+            return t("Running: {name} (PID {pid}), since {time}").format(name=name, pid=pid, time=clock(started))
+        return t("Closed at {time}").format(time=clock(w.closed_at)) if w.closed_at else t("Not running")
 
     def status(self):
         """(color, text) for the status line; color is "blue", "green" or "red"."""
