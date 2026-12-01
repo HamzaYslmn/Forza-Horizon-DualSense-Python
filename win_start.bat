@@ -18,22 +18,24 @@ if /i "%PRERELEASE%"=="true" (
 )
 set "FLAGS="
 
-REM Args starting with -- forward to bundle; rest = Steam wrapper game cmd.
+REM Steam wrapper: the game command starts at the first argument that is a path or URL
+REM (contains \ or /) and runs to the end. Everything before it goes to the app,
+REM including flag values such as --port 5301 (cmd also splits --port=5301 at "=").
 set "GAME="
 :argloop
 if "%~1"=="" goto ready
 set "a=%~1"
 
-if "!a:~0,2!"=="--" goto flag_arg
-
 if defined GAME goto append_game
+if not "!a:\=!"=="!a!" goto start_game
+if not "!a:/=!"=="!a!" goto start_game
+set "FLAGS=!FLAGS! %1"
+goto next_arg
+:start_game
 set "GAME=%1"
 goto next_arg
 :append_game
 set "GAME=!GAME! %1"
-goto next_arg
-:flag_arg
-set "FLAGS=!FLAGS! %1"
 :next_arg
 
 shift

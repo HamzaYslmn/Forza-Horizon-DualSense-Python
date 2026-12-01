@@ -32,8 +32,6 @@ class SystemTab(SettingsTab):
         self._dsx_note: "W.Hint | None" = None
         self._updates_card: "W.Card | None" = None
         super().__init__(parent, app)
-        if paths.ZUV_SETTINGS is not None:
-            preferences.apply_update_check(self.settings.check_for_updates)
         threading.Thread(target=self._enumerate_async, daemon=True).start()
 
     def _build(self):

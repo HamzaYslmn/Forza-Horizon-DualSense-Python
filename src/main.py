@@ -93,6 +93,7 @@ if __name__ == "__main__":
     if args.host is not None: settings.udp_host = args.host
     if args.port is not None: settings.udp_port = args.port
 
+    preferences.apply_update_check(settings.check_for_updates)  # zuv reads it on the next start
     sys.excepthook = _excepthook
 
     _log_zuv_status()

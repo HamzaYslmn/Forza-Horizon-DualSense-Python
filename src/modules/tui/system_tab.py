@@ -73,10 +73,6 @@ class SystemTab(SettingsTab):
         yield from super().compose()
 
     def on_mount(self) -> None:
-        # Reconcile zuv's settings with the stored preference in case either file
-        # was reset or edited externally.
-        if paths.ZUV_SETTINGS is not None:
-            preferences.apply_update_check(self.settings.check_for_updates)
         self._sync_controller_visibility()
 
     def _sync_controller_visibility(self) -> None:

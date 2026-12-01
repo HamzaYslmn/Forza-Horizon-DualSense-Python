@@ -18,13 +18,19 @@ else
 fi
 FLAGS=()
 
-# Args starting with -- forward to bundle; rest = Steam wrapper game cmd.
+# Steam wrapper: the game command starts at the first argument that is a path or URL
+# (contains /) and runs to the end. Everything before it goes to the app, including
+# flag values such as --port 5301.
 GAME=()
 for a in "$@"; do
-    case "$a" in
-        --*) FLAGS+=("$a") ;;
-        *) GAME+=("$a") ;;
-    esac
+    if [ ${#GAME[@]} -gt 0 ]; then
+        GAME+=("$a")
+    else
+        case "$a" in
+            */*) GAME+=("$a") ;;
+            *) FLAGS+=("$a") ;;
+        esac
+    fi
 done
 
 trap 'c=$?; echo; echo "[fhds exited with code $c]"; [ ${#GAME[@]} -eq 0 ] && read -r -p "Press Enter to close..." _ || true; exit $c' EXIT

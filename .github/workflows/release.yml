@@ -75,6 +75,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: Use the release tag as the app version
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: sed -i "s/^version = .*/version = \"${TAG#v}\"/" src/pyproject.toml
 
       - name: Build zuv bundle
         env:
@@ -104,6 +109,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: Use the release tag as the app version
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: sed -i "s/^version = .*/version = \"${TAG#v}\"/" src/pyproject.toml
 
       - name: Build FH-DualSense.exe
         shell: pwsh
@@ -138,6 +148,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: Use the release tag as the app version
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: sed -i "s/^version = .*/version = \"${TAG#v}\"/" src/pyproject.toml
 
       # AppIndicator/GTK so the pystray tray works in the frozen build.
       - name: Install system tray libraries
@@ -205,6 +220,7 @@ jobs:
             > **Heads up**
             > - The bundle self-updates each run from this release. Keep `fhds.zuv.py` next to your launcher script.
             > - Settings live in `app/.zuv/fhds/data/user_preferences.json` and survive updates.
+            > - Coming from v1.6.2 or older: your settings move to `app/.zuv/fhds/data/` on the first start, nothing to do. Afterwards `app/.zuv/fhds.zuv_*`, `app/.zuv/uv-cache` and the `app/.zuv/.zuv-*` files are unused and safe to delete. Going back to an older version won't see those settings unless you copy `app/.zuv/fhds/data/*` to `app/.zuv/data/`.
             > - Linux: launcher offers to install `70-dualsense.rules` to `/etc/udev/rules.d/` once.
             > - Updates: the app asks before installing one. Turn the check off in the System tab, or set `ZUV_AUTO_UPDATE=1` (install without asking) / `0` (never check).
             > - Prerelease channel: set `PRERELEASE=true` in the launcher. Prerelease bundles follow the newest prerelease (rolling `v999.0.0`), not the stable release.
