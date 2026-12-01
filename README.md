@@ -295,10 +295,6 @@ Brightness is in **Settings → Lights**. In DSX mode DSX keeps the lights.
 
 Built by **[HamzaYslmn](https://github.com/HamzaYslmn)**.
 
-### 🤝 [Contributors](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
-
-- **[TiansuoLi](https://github.com/TiansuoLi)** — shift lights, ABS light and redline detection ([#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87), in v2.0.0). Thank you!
-
 ### 💛 Sponsors
 
 - **[Jared (jmac122)](https://github.com/jmac122)** — gifted me Forza Horizon 6 so this project could keep moving forward. Thank you, Jared!
