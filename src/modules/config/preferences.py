@@ -20,8 +20,7 @@ from . import paths
 
 log = logging.getLogger("fhds")
 
-_DATA = paths.DATA
-PATH = _DATA / "user_preferences.json"
+PATH = paths.VOLUME / "user_preferences.json"
 PYPROJECT = paths.PYPROJECT
 DEFAULT_PROFILE_NAME = "Default"
 
@@ -127,7 +126,7 @@ def _write(raw: dict) -> None:
     raw["version"] = _version()
     # MARK: atomic write - avoid corrupt file on power loss / mid-write crash
     try:
-        _DATA.mkdir(parents=True, exist_ok=True)
+        paths.VOLUME.mkdir(parents=True, exist_ok=True)
         tmp = PATH.with_suffix(PATH.suffix + ".tmp")
         tmp.write_text(json.dumps(raw, indent=2), encoding="utf-8")
         tmp.replace(PATH)

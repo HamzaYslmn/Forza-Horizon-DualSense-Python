@@ -13,7 +13,7 @@ from modules.config import paths, preferences, Settings
 log = logging.getLogger("fhds")
 
 # MARK: Crash log - only written on unhandled exceptions
-CRASH_LOG = paths.DATA / "crash.log"
+CRASH_LOG = paths.VOLUME / "crash.log"
 
 
 def _excepthook(exc_type, exc, tb):
@@ -21,7 +21,7 @@ def _excepthook(exc_type, exc, tb):
         print("\nInterrupted.", file=sys.stderr)
         return
     try:
-        paths.DATA.mkdir(parents=True, exist_ok=True)
+        paths.VOLUME.mkdir(parents=True, exist_ok=True)
         with open(CRASH_LOG, "w", encoding="utf-8") as f:
             f.write(f"Crash at {datetime.now():%Y-%m-%d %H:%M:%S}\n\n")
             traceback.print_exception(exc_type, exc, tb, file=f)

@@ -34,7 +34,7 @@ from `v999.0.0`. Launchers download from the same place (`PRERELEASE=true` for t
 
 ## Bundle layout (zuv 0.6)
 
-`app/fhds.zuv.py` unpacks to `app/.zuv/fhds/` (= `paths.ROOT`). `data/` there (user_preferences.json) survives
+`app/fhds.zuv.py` unpacks to `app/.zuv/fhds/` (= `paths.ROOT`). Its volume `data/` (= `paths.VOLUME`, user_preferences.json) survives
 updates. zuv passes `ZUV_SETTINGS` = `app/.zuv/fhds.json`; the System tab's update toggle sets `auto_update`
 in it (`preferences.apply_update_check`). `ZUV_AUTO_UPDATE=1|0` overrides the toggle.
 
