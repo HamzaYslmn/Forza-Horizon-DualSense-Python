@@ -65,7 +65,7 @@ SETTING_SECTIONS = [
     ]),
     ("Redline (rev limiter) buzz", [
         ("rev_limit_ratio", "Shift point (share of redline)", 0.0, 1.0,
-         "The redline is learned per car (where Forza cuts power). The buzz and the shift lights' blink start here."),
+         "Learned per car. The buzz and blink start here."),
         ("rev_limit_freq", "Buzz speed (Hz)", 0, 255, ""),
         ("rev_limit_amp", "Buzz strength", 0, 255, ""),
         ("rev_limit_hold_ms", "Buzz hold time (ms)", 0.0, 1000.0, ""),
@@ -78,11 +78,12 @@ SETTING_SECTIONS = [
         ("gear_shift_duration_ms", "Thump length (ms)", 0.0, 2000.0, ""),
     ]),
     ("Lights", [
-        ("light_brightness", "Light brightness (%)", 0, 100, ""),
+        ("light_brightness", "Light brightness (%)", 0, 100,
+         "0% turns them off."),
     ]),
     ("Haptics", [
         ("haptics_engine_gain", "Engine sound strength (%)", 0, 500,
-         "100% is the game's full sound, whatever your volume."),
+         "100% = the game's full sound."),
     ]),
 ]
 

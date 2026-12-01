@@ -111,6 +111,12 @@ def shift_lights(t, now, brightness):
     return *(round(c * 255 * k) for c in rgb), leds if k else 0, 0 if k > 2 / 3 else 1 if k > 1 / 3 else 2
 
 
+def handed_back(lights):
+    """What returns lights the app drove to how an untouched controller looks: lightbar blue, player LEDs and mic
+    LED off. A switched-off light then leaves nothing behind."""
+    return (0, 0, 128, 0, 0) if lights[0] else None, False if lights[1] is not None else None
+
+
 def abs_active(t, s):
     """Brake held at speed with a wheel locking: what ABS rumble and the ABS light show."""
     return (t["brake"] >= max(1, s.abs_brake_threshold) and t["speed"] >= s.abs_min_speed_kmh

@@ -331,8 +331,9 @@ class LogsPage(QWidget):
             self.levels.addButton(btn)
             bar.addWidget(btn)
         bar.addSpacing(12)
-        self.pause_btn = W.button(t("pause"), self.toggle_pause)
+        self.pause_btn = W.button(t("resume"), self.toggle_pause)
         self.pause_btn.setCheckable(True)
+        self.pause_btn.setChecked(True)  # paused until asked for: nothing is kept meanwhile
         bar.addWidget(self.pause_btn)
         bar.addWidget(W.button(t("clear"), lambda: self.view.clear()))
         bar.addStretch()
@@ -340,6 +341,7 @@ class LogsPage(QWidget):
         self.view = QPlainTextEdit(readOnly=True)
         self.view.setLineWrapMode(QPlainTextEdit.NoWrap)
         self.view.setMaximumBlockCount(2000)  # Qt drops the oldest lines
+        self.view.setPlaceholderText(t("Paused: new lines aren't kept. Press resume to see them."))
         col.addWidget(self.view, 1)
 
     @staticmethod
@@ -351,11 +353,14 @@ class LogsPage(QWidget):
         self.pause_btn.setText(t("resume") if self.pause_btn.isChecked() else t("pause"))
 
     def write(self, level, msg):
+        if self.pause_btn.isChecked():  # paused: dropped, not kept
+            return
         bar = self.view.verticalScrollBar()
-        keep = bar.value()
+        follow = bar.value() == bar.maximum()  # scrolled up to read: stay there
         text = html.escape(msg).replace("\n", "<br>")  # tracebacks keep their lines and indents (white-space:pre)
         self.view.appendHtml(f'<span style="white-space:pre; color:{LEVEL_COLORS.get(level, W.TEXT)}">{text}</span>')
-        bar.setValue(keep if self.pause_btn.isChecked() else bar.maximum())
+        if follow:
+            bar.setValue(bar.maximum())
 
 
 # sidebar entry, subtitle, page

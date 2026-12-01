@@ -338,12 +338,16 @@ class LogsTab(Vertical):
         with Horizontal(classes="toolbar"):
             yield Label(t("Level"), classes="caption")
             yield Static("info", id="log-level", classes="tb-action")
-            yield Static(t("pause"), id="log-pause", classes="tb-action")
+            yield Static(t("resume"), id="log-pause", classes="tb-action -active")  # paused until asked for
             yield Static(t("clear"), id="log-clear", classes="tb-action")
         yield Log(id="logs", highlight=False, max_lines=2000, auto_scroll=True)
+        yield Label(t("Paused: new lines aren't kept. Press resume to see them."), id="log-paused", classes="hint")
+
+    paused = True  # paused: new lines are dropped, not kept
 
     def write(self, msg):
-        self.query_one("#logs", Log).write_line(msg)
+        if not self.paused:
+            self.query_one("#logs", Log).write_line(msg)
 
     def on_click(self, event):
         clicked = getattr(event.widget, "id", None)
@@ -354,9 +358,10 @@ class LogsTab(Vertical):
             self.query_one("#log-level", Static).update(level.lower())
             log.info("Log level: %s", level)
         elif clicked == "log-pause":
-            logs.auto_scroll = not logs.auto_scroll
+            self.paused = not self.paused
             pause = self.query_one("#log-pause", Static)
-            pause.update(t("pause") if logs.auto_scroll else t("resume"))
-            pause.set_class(not logs.auto_scroll, "-active")
+            pause.update(t("resume") if self.paused else t("pause"))
+            pause.set_class(self.paused, "-active")
+            self.query_one("#log-paused", Label).display = self.paused
         elif clicked == "log-clear":
             logs.clear()

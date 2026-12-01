@@ -5,7 +5,7 @@ import time
 from modules.dualsense.adaptive_trigger import off
 from modules.dualsense.haptics import Haptics
 from modules.forzahorizon import GameWatcher, TriggerEffects, parse_packet
-from modules.forzahorizon.trigger_effects import abs_active, max_abs, shift_lights
+from modules.forzahorizon.trigger_effects import abs_active, handed_back, max_abs, shift_lights
 
 log = logging.getLogger("fhds")
 
@@ -48,6 +48,9 @@ def run(ds, listener, s, stop_event):
                 if idle > 1.0 and prev != (OFF, OFF):
                     ds.set(OFF, OFF)
                     prev = (OFF, OFF)
+                if idle > 1.0 and prev_lights != (None, None):  # game paused or gone: lights too
+                    ds.set_lights(handed_back(prev_lights))
+                    prev_lights = (None, None)
                 # Telemetry flowed, then stopped this long: the game was killed (or the watcher missed it).
                 if pkt_count > 0 and idle > s.telemetry_lost_exit_s:
                     log.info("Telemetry lost for %.0fs — exiting.", idle)
@@ -82,8 +85,8 @@ def run(ds, listener, s, stop_event):
                     log.debug("ds.set failed: %s", e)
             lights = (shift_lights(t, now, s.light_brightness) if s.enable_shift_lights else None,
                       t["on"] and abs_active(t, s) if s.enable_abs_light else None)
-            if lights != prev_lights:
-                ds.set_lights(lights)
+            if lights != prev_lights:  # a light just switched off is handed back
+                ds.set_lights(tuple(b if a is None else a for a, b in zip(lights, handed_back(prev_lights))))
                 prev_lights = lights
 
             if now - last_log >= 1.0:
@@ -94,3 +97,5 @@ def run(ds, listener, s, stop_event):
     finally:
         if haptics:
             haptics.stop()
+        if prev_lights != (None, None):
+            ds.set_lights(handed_back(prev_lights))

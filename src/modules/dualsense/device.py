@@ -217,7 +217,8 @@ class DualSense:
         self._wake.set()
 
     def set_lights(self, lights):
-        """See report(); sent with the next trigger frame."""
+        """See report(). Sent once, with the next report: the LEDs keep it, and later trigger reports leave them
+        alone (so whoever else sets them, e.g. Steam, isn't overridden)."""
         with self._lock:
             self._lights, self._dirty = lights, True
         self._wake.set()
@@ -327,8 +328,9 @@ class DualSense:
         if self.persistent and self._running:  # latched: keep the handle through transient errors
             return
         was_connected = self.dev is not None
-        if was_connected:
-            self._safe_write(report(self.lay, off(), off()))
+        if was_connected:  # with lights still queued, e.g. the loop handing them back on exit
+            self._safe_write(report(self.lay, off(), off(), self._lights))
+            self._lights = (None, None)
         with self._write_lock:  # the haptics stream must not write to a closing handle
             try:
                 if self.dev is not None:
@@ -377,7 +379,7 @@ class DualSense:
 
             with self._lock:
                 dirty, left, right, lights = self._dirty, self._left, self._right, self._lights
-                self._dirty = False
+                self._dirty, self._lights = False, (None, None)
             if dirty:
                 try:
                     n = self._write(report(self.lay, left, right, lights))
