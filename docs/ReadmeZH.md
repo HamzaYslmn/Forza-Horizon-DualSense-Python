@@ -214,7 +214,7 @@ cmd /c "start /MIN /D C:\您的路径\Forza-Horizon-DualSense-Python\src uv run 
 
 所有的效果（刹车力度、ABS 震动、换挡冲击、红线震动等）都可以在**程序的设置（Settings）页面**中进行调校或关闭，不需要手动编辑任何文件。修改将在下次启动程序时生效。
 
-> ⚠️ 红线限速器效果是根据 `rpm / max_rpm` 比例触发的，而不是固定的 RPM。不同车型的红线比例各不相同，因此可能需要根据车型做出细微调校。
+> 红线按车自动学习（全油门时 Forza 切断动力的转速），因此红线震动和换挡灯无需按车调校。
 
 ---
 
@@ -237,15 +237,21 @@ cmd /c "start /MIN /D C:\您的路径\Forza-Horizon-DualSense-Python\src uv run 
 
 ```
 src/
-├── main.py                          # 入口文件
+├── main.py                         # 入口
 └── modules/
-    ├── settings.py                  # 👈 你需要调校参数的文件
+    ├── config/settings.py          # 👈 你要编辑的文件
+    ├── session.py                  # 后端启动 / 停止 (GUI, TUI, --headless)
+    ├── loop.py                     # 逐包循环
     ├── dualsense/
-    │   ├── main.py                              # HID 设备交互层
-    │   └── adaptive_trigger.py                 # 通用扳机效果原语
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP 遥测数据解析
-        └── effects.py                          # Forza 专属 Controller 与动画
+    │   ├── device.py               # HID 层
+    │   ├── adaptive_trigger.py     # 通用扳机效果原语
+    │   └── haptics.py              # 游戏声音 -> 触觉马达
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP 遥测数据解析
+    │   ├── trigger_effects.py      # Forza 专属扳机效果
+    │   └── game_watch.py           # 游戏关闭时退出
+    ├── dsx/                        # DSX 模式
+    └── gui/, tui/                  # 窗口 (Qt) / 终端 (Textual)
 ```
 
 ---
@@ -261,6 +267,10 @@ src/
 ## 🙏 赞助与致谢
 
 由 **[HamzaYslmn](https://github.com/HamzaYslmn)** 开发完成。
+
+### 🤝 [贡献者](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
+
+- **[TiansuoLi](https://github.com/TiansuoLi)** — 换挡灯、ABS 灯与红线检测（[#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87)）。谢谢！
 
 ### 💛 赞助者
 

@@ -2,6 +2,9 @@
 
 Every public function returns a `(mode_byte, params_tuple)` HID frame ready
 to hand to `DualSense.set(left, right)`. No game-specific logic lives here.
+
+The app uses off, rigid, vibrate, vibrate_zones and rigid_zones today. The other effects are kept on purpose,
+ready for future effects; try any of them on a controller with the preview at the bottom of this file.
 """
 import time
 
@@ -167,12 +170,14 @@ PREVIEW_HOLD_S = 3.0
 
 def _preview():
     try:
-        from .main import DualSense
+        from .device import DualSense
     except ImportError:
-        import os, sys
+        import os
+        import sys
         sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-        from modules.dualsense.main import DualSense
-    ds = DualSense(enable_startup_pulse=False)
+        from modules.dualsense.device import DualSense
+    from modules.config.settings import Settings
+    ds = DualSense(Settings())  # no startup pulse
     ds.open()
     print("Waiting for DualSense...")
     for _ in range(50):

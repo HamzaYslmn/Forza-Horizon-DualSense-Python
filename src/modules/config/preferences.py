@@ -16,20 +16,31 @@ save(s) always writes into the currently active profile.
 import json
 import logging
 import re
-from pathlib import Path
-
 from . import paths
 
 log = logging.getLogger("fhds")
 
-_DATA = paths.DATA
-PATH = _DATA / "user_preferences.json"
-PYPROJECT = paths.PYPROJECT
+PATH = paths.VOLUME / "user_preferences.json"
 DEFAULT_PROFILE_NAME = "Default"
 
-# System fields — shared across profiles and preserved across launches.
+
+def apply_update_check(enabled: bool) -> None:
+    """Mirror check_for_updates into the zuv bundle's settings: auto_update null = ask, false = never check.
+    Takes effect on the next launch; no-op outside the bundle."""
+    if paths.ZUV_SETTINGS is None:
+        return
+    try:
+        zuv = json.loads(paths.ZUV_SETTINGS.read_text(encoding="utf-8"))
+        zuv["auto_update"] = None if enabled else False
+        paths.ZUV_SETTINGS.write_text(json.dumps(zuv, indent=2) + "\n", encoding="utf-8")
+    except (OSError, ValueError) as e:
+        log.warning("Could not update %s: %s", paths.ZUV_SETTINGS, e)
+
+# System fields - shared across profiles and preserved across launches.
 # Everything else lives in the active profile and is wiped from Default each launch.
 GLOBAL_FIELDS = frozenset({
+    "enable_haptics",
+    "udp_host",
     "udp_port",
     "udp_forward",
     "udp_forward_to",
@@ -54,9 +65,9 @@ class PreferencesError(Exception):
     """Raised when user_preferences.json cannot be parsed or is incompatible."""
 
 
-def _version() -> str:
+def version() -> str:
     try:
-        m = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', PYPROJECT.read_text(encoding="utf-8"))
+        m = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', paths.PYPROJECT.read_text(encoding="utf-8"))
         return m.group(1) if m else ""
     except OSError:
         return ""
@@ -113,10 +124,10 @@ def _read() -> dict:
 
 
 def _write(raw: dict) -> None:
-    raw["version"] = _version()
+    raw["version"] = version()
     # MARK: atomic write - avoid corrupt file on power loss / mid-write crash
     try:
-        _DATA.mkdir(parents=True, exist_ok=True)
+        paths.VOLUME.mkdir(parents=True, exist_ok=True)
         tmp = PATH.with_suffix(PATH.suffix + ".tmp")
         tmp.write_text(json.dumps(raw, indent=2), encoding="utf-8")
         tmp.replace(PATH)
@@ -215,6 +226,5 @@ def reset(s) -> None:
     running loop picks them up on its next frame. Global fields are left intact."""
     defaults = type(s)()
     for k in _profile_fields(s):
-        if hasattr(defaults, k):
-            setattr(s, k, getattr(defaults, k))
+        setattr(s, k, getattr(defaults, k))
     save(s)

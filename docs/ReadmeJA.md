@@ -214,7 +214,7 @@ cmd /c "start /MIN /D C:\Your\Path\To\Forza-Horizon-DualSense-Python\src uv run 
 
 各効果（ブレーキ強度、ABS 振動、シフトショック、レブリミッターなど）は、ファイルを直接編集することなく、**アプリ内の設定（Settings）画面**から調整・無効化が可能です。変更は次回起動時に適用されます。
 
-> ⚠️ レブリミッターの振動は固定のエンジン回転数（RPM）ではなく、`rpm / max_rpm` の比率に基づいて作動します。車種によってレッドラインの比率が異なるため、車に合わせた微調整が必要になる場合があります。
+> レッドラインは車ごとに学習されます（全開時に Forza が出力をカットする回転数）。そのためレブリミッターの振動とシフトライトに車ごとの調整は不要です。
 
 ---
 
@@ -237,15 +237,21 @@ cmd /c "start /MIN /D C:\Your\Path\To\Forza-Horizon-DualSense-Python\src uv run 
 
 ```
 src/
-├── main.py                          # エントリーポイント
+├── main.py                         # エントリーポイント
 └── modules/
-    ├── settings.py                  # 👈 調整用設定ファイル
+    ├── config/settings.py          # 👈 編集するファイル
+    ├── session.py                  # バックエンドの開始 / 停止 (GUI, TUI, --headless)
+    ├── loop.py                     # パケットごとのループ
     ├── dualsense/
-    │   ├── main.py                              # HID レイヤー
-    │   └── adaptive_trigger.py                 # 汎用エフェクトプリミティブ
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP テレメトリ解析
-        └── effects.py                          # Forza 専用 Controller + アニメーション
+    │   ├── device.py               # HID レイヤー
+    │   ├── adaptive_trigger.py     # 汎用トリガーエフェクトの基本要素
+    │   └── haptics.py              # ゲーム音 -> ハプティクス
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP テレメトリ解析
+    │   ├── trigger_effects.py      # Forza 専用トリガーエフェクト
+    │   └── game_watch.py           # ゲーム終了時に終了
+    ├── dsx/                        # DSX モード
+    └── gui/, tui/                  # ウィンドウ (Qt) / ターミナル (Textual)
 ```
 
 ---
@@ -261,6 +267,10 @@ DSX（DualSenseX）サポートを統合しました。DSXの制限により、1
 ## 🙏 支援者・クレジット
 
 開発者: **[HamzaYslmn](https://github.com/HamzaYslmn)**
+
+### 🤝 [コントリビューター](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
+
+- **[TiansuoLi](https://github.com/TiansuoLi)** — シフトライト、ABS ライト、レッドライン検出（[#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87)）。ありがとうございます！
 
 ### 💛 スポンサー・支援者の皆様
 

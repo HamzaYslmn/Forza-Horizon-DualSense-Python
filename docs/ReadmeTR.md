@@ -214,7 +214,7 @@ cmd /c "start /MIN /D C:\Yolunuz\Forza-Horizon-DualSense-Python\src uv run main.
 
 Her efekt (fren gücü, ABS titreşimi, vites darbesi, devir sınırlayıcı vb.) dosya düzenlemeye gerek kalmadan **uygulama içerisindeki Ayarlar sayfasından** ayarlanabilir veya kapatılabilir. Değişiklikler bir sonraki açılışta geçerli olur.
 
-> ⚠️ Devir sınırlandırma efekti sabit bir RPM değerine göre değil, `rpm / max_rpm` oranına göre tetiklenir. Farklı arabalar farklı oranlarda devir sınırına ulaştığından araba bazlı ufak ayarlamalar gerekebilir.
+> Devir sınırı her araba için öğrenilir (tam gazda Forza'nın gücü kestiği yer), bu yüzden devir sınırı titreşimi ve vites ışıkları araba bazlı ayar gerektirmez.
 
 ---
 
@@ -237,15 +237,21 @@ Her efekt (fren gücü, ABS titreşimi, vites darbesi, devir sınırlayıcı vb.
 
 ```
 src/
-├── main.py                          # Giriş noktası
+├── main.py                         # Giriş noktası
 └── modules/
-    ├── settings.py                  # 👈 düzenleyeceğiniz dosya
+    ├── config/settings.py          # 👈 düzenleyeceğiniz dosya
+    ├── session.py                  # arka ucu başlat / durdur (GUI, TUI, --headless)
+    ├── loop.py                     # paket döngüsü
     ├── dualsense/
-    │   ├── main.py                              # HID katmanı
-    │   └── adaptive_trigger.py                 # genel efekt ilkelleri
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP ayrıştırıcı
-        └── effects.py                          # Forza'ya özel Controller + animasyonlar
+    │   ├── device.py               # HID katmanı
+    │   ├── adaptive_trigger.py     # genel tetik efekti ilkelleri
+    │   └── haptics.py              # oyun sesi -> haptik motorlar
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP telemetri ayrıştırıcı
+    │   ├── trigger_effects.py      # Forza'ya özel tetik efektleri
+    │   └── game_watch.py           # oyun kapanınca çıkış
+    ├── dsx/                        # DSX modu
+    └── gui/, tui/                  # pencere (Qt) / terminal (Textual)
 ```
 
 ---
@@ -261,6 +267,10 @@ DSX (DualSenseX) desteğini entegre ettik. DSX limitasyonları sebebiyle 1:1 ayn
 ## 🙏 Teşekkürler
 
 **[HamzaYslmn](https://github.com/HamzaYslmn)** tarafından geliştirildi.
+
+### 🤝 [Katkıda Bulunanlar](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
+
+- **[TiansuoLi](https://github.com/TiansuoLi)** — vites ışıkları, ABS ışığı ve devir sınırı algılama ([#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87)). Teşekkürler!
 
 ### 💛 Sponsorlar
 

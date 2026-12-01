@@ -94,10 +94,7 @@ The launcher handles downloading the app, preparing the environment, and running
 
 > **Linux extras:** install `libhidapi` (`sudo apt install libhidapi-hidraw0` / `sudo pacman -S hidapi` / `sudo dnf install hidapi`) and the udev rule from `app/packaging/linux/70-dualsense.rules`. Then unplug/replug the controller once.
 >
-> **Wayland tray:** the minimize-to-tray icon needs the appindicator backend (X11 doesn't). Install these so the launcher can build PyGObject into its venv:
-> - Debian/Ubuntu: `sudo apt install build-essential pkg-config python3-dev libcairo2-dev libgirepository-2.0-dev libayatana-appindicator3-1 gir1.2-ayatanaappindicator3-0.1`
-> - Arch: `sudo pacman -S base-devel cairo gobject-introspection libayatana-appindicator`
-> - Fedora: `sudo dnf install gcc pkg-config python3-devel cairo-devel gobject-introspection-devel libayatana-appindicator-gtk3`
+> **GUI on Linux:** X11 needs `libxcb-cursor0` (`sudo apt install libxcb-cursor0`); Wayland works as is. On GNOME the minimize-to-tray icon needs the AppIndicator extension.
 
 ### 🎮 Playing with SISR (Xbox App / Windows Store users)
 
@@ -137,7 +134,7 @@ In Forza Horizon, open **Settings → HUD and Gameplay** and scroll to the botto
 | Data Out IP Port | **5300** |
 
 > [!NOTE]
-> In some versions of Forza, entering `127.0.0.1` as the IP address may not work. If the application doesn't receive telemetry, try entering `::1` (IPv6 loopback) instead.
+> The app listens on **System → Data Out IP Address** (default `127.0.0.1`). If `127.0.0.1` doesn't work in your Forza, write `::1` (IPv6) in both places. Forza on another PC: set the app to `0.0.0.0` (or `::` for IPv6 too) and enter this PC's network IP in Forza.
 
 <p align="center">
   <img src="docs/img/en.png" alt="English Settings" width="48%" style="border-radius: 8px;">
@@ -221,7 +218,7 @@ cmd /c "start /MIN /D C:\Your\Path\To\Forza-Horizon-DualSense-Python\src uv run 
 
 Every effect (brake force, ABS buzz, gear thump, rev limiter, etc.) can be tweaked or turned off from the **Settings page in the app** — no file editing needed. Changes apply on next launch.
 
-> ⚠️ The rev limiter fires based on `rpm / max_rpm`, not a fixed RPM. Different cars hit redline at different ratios, so it may need per-car tweaking.
+> The redline is learned per car (where Forza cuts power at full throttle), so the redline buzz and the shift lights need no per-car tweaking.
 
 ---
 
@@ -230,7 +227,7 @@ Every effect (brake force, ABS buzz, gear thump, rev limiter, etc.) can be tweak
 | Symptom | Fix |
 |---------|-----|
 | `DualSense gamepad interface not found` | Controller not connected, or HidHide is hiding it — allowlist `python.exe`. |
-| `No UDP packets yet` | Forza's Data Out is off, IP/port is wrong, Windows Firewall is blocking, or try changing the IP from `127.0.0.1` to `::1`. |
+| `No UDP packets yet` | Forza's Data Out is off, IP/port is wrong, Windows Firewall is blocking, or try `::1` instead of `127.0.0.1` (in Forza and in the app's System tab). |
 | Windows Defender / SmartScreen blocks `win_start.bat` | 1. On the blue "Windows protected your PC" screen, click **"More info"**.<br>2. Click the **"Run anyway"** button that appears at the bottom. (The script only downloads required dependencies.) |
 | Triggers feel weak | Raise `brake_max_force` / `throttle_max_force`, or lower the matching `curve`. |
 | Triggers feel like a brick wall | Lower `brake_max_force` / `throttle_max_force`, or raise the matching `curve`. |
@@ -244,15 +241,21 @@ Every effect (brake force, ABS buzz, gear thump, rev limiter, etc.) can be tweak
 
 ```
 src/
-├── main.py                          # Entry point
+├── main.py                         # Entry point
 └── modules/
-    ├── settings.py                  # 👈 the file you edit
+    ├── config/settings.py          # 👈 the file you edit
+    ├── session.py                  # backend start / stop (GUI, TUI, --headless)
+    ├── loop.py                     # per-packet loop
     ├── dualsense/
-    │   ├── main.py                              # HID layer
-    │   └── adaptive_trigger.py                 # generic effect primitives
-    └── forzahorizon/
-        ├── udp_listener.py                     # UDP parser
-        └── effects.py                          # Forza-aware Controller + animations
+    │   ├── device.py               # HID layer
+    │   ├── adaptive_trigger.py     # generic trigger effect primitives
+    │   └── haptics.py              # game sound -> haptic actuators
+    ├── forzahorizon/
+    │   ├── telemetry.py            # UDP telemetry parser
+    │   ├── trigger_effects.py      # Forza-aware trigger effects
+    │   └── game_watch.py           # exit when the game closes
+    ├── dsx/                        # DSX mode
+    └── gui/, tui/                  # window (Qt) / terminal (Textual)
 ```
 
 ---
@@ -263,11 +266,38 @@ I have integrated DSX (DualSenseX) support. Due to DSX limitations, you might no
 
 ![DSX Configuration](docs/img/dsxconfig.png)
 
+To use it: in DSX open **Settings → Networking → Mod system**, turn on incoming UDP and **Let mods control adaptive triggers**; in this app turn on **System → DSX integration**. The port is read from DSX automatically. If triggers don't react, the Logs tab says why (for example a DSX switch that is off).
+
+---
+
+## 🎧 Haptics
+
+Feel the game's sound in your hands while you race, over USB or Bluetooth. Turn it on in **Controls → Haptics**; set the strength (up to 500%) in **Settings**.
+
+- Your speaker volume doesn't matter: 100% is the game's full sound.
+- When Forza vibrates, you feel Forza instead: the controller plays one at a time.
+- Everything your speakers play during a race comes through, music and voice chat too. Linux needs PulseAudio or PipeWire (over USB: the controller's 'Analog Surround 4.0' profile). macOS can't capture game sound.
+
+---
+
+## 💡 Lights
+
+In **Controls → Lights**:
+
+- **Shift lights**: the lightbar turns from green to red as the revs climb, the player LEDs fill up like a rev bar, and both blink at the rev limiter. The app learns each car's real limiter (where Forza cuts power at full throttle), so the redline buzz fires at the right rpm too.
+- **ABS light**: the mic LED blinks with the ABS rumble.
+
+Brightness is in **Settings → Lights**. In DSX mode DSX keeps the lights.
+
 ---
 
 ## 🙏 Credits
 
 Built by **[HamzaYslmn](https://github.com/HamzaYslmn)**.
+
+### 🤝 [Contributors](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
+
+- **[TiansuoLi](https://github.com/TiansuoLi)** — shift lights, ABS light and redline detection ([#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87)). Thank you!
 
 ### 💛 Sponsors
 
@@ -285,6 +315,10 @@ Built by **[HamzaYslmn](https://github.com/HamzaYslmn)**.
 - **[SeriousHamster](https://steamcommunity.com/)** — thank you for your Candy!
 
 A heartfelt thank you as well to the anonymous sponsors who quietly supported this project, and to everyone whose appreciation, kind words, and social media shares helped keep me motivated throughout the journey.
+
+### 📜 Third-party licenses
+
+The window UI uses **[Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/)** by The Qt Company, licensed under the **[GNU LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html)**. PySide6 is used unmodified. The launcher bundle installs it from PyPI on first run; the standalone binaries include it, and you can rebuild them against any compatible PySide6 version from this repository's source (`packaging/`). Other dependencies keep their own licenses (see `src/pyproject.toml`).
 
 ---
 *Built for an immersive racing experience*

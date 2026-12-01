@@ -5,8 +5,7 @@ One-file, windowed (no console). On launch the bootloader extracts everything
 into %TEMP%\\_MEIxxxxxx (MEIPASS) and auto-deletes it on exit. Recent PyInstaller
 versions also handle WM_QUERYENDSESSION so cleanup runs on Windows shutdown.
 
-Build:
-    packaging\\windows\\build_exe.bat
+Built by .github/workflows/release.yml (job "exe").
 """
 
 from pathlib import Path
@@ -62,14 +61,12 @@ datas = [
     (str(SRC / "pyproject.toml"), "."),
     (str(SRC / "lang"), "lang"),
 ]
-datas += collect_data_files("customtkinter")
 datas += collect_data_files("textual")
+datas += collect_data_files("soundcard")  # its C headers, read at runtime (haptics)
 
 hiddenimports = []
 hiddenimports += collect_submodules("textual")
-hiddenimports += collect_submodules("customtkinter")
-hiddenimports += collect_submodules("pystray")
-hiddenimports += ["PIL.Image", "PIL.ImageDraw"]
+hiddenimports += collect_submodules("soundcard")  # imports its platform backend by name
 
 a = Analysis(
     [str(SRC / "main.py")],

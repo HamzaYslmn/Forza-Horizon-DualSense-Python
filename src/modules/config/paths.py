@@ -1,31 +1,24 @@
-"""Single source of truth for filesystem paths.
-
-All modules read paths from here, never recompute them. The same constants
-work across three execution modes:
-
-    dev          : `python main.py` from src/         ROOT = src/
-    zuv bundle   : extracted at runtime               ROOT = extracted folder
-    PyInstaller  : one-file frozen EXE                ROOT = MEIPASS (auto-wiped)
-
-Writable user data (DATA) lives next to the EXE when frozen so settings
-persist across launches; in dev/zuv it sits under ROOT.
-"""
+"""Every filesystem path, for all three ways the app runs: from source (src/), as the zuv bundle (its
+extracted folder) and as the PyInstaller EXE (MEIPASS). Writable user data lives in VOLUME."""
+import os
 import sys
 from pathlib import Path
 
 # ROOT: package root containing main.py + bundled assets (icons, lang, pyproject).
 ROOT = Path(__file__).resolve().parent.parent.parent
 
-# DATA: writable user data dir (user_preferences.json, crash.log, ...).
-# Frozen EXE -> next to executable (MEIPASS would be wiped on exit).
-# Dev / zuv  -> data/ under ROOT.
+# VOLUME: writable user data (user_preferences.json, crash.log, ...).
+# Frozen EXE -> next to the executable (MEIPASS is wiped on exit). Dev / zuv -> under ROOT.
+VOLUME_NAME = "data"  # must match [tool.zuv] volume in pyproject.toml
 if getattr(sys, "frozen", False):
-    DATA = Path(sys.executable).resolve().parent / "data"
+    VOLUME = Path(sys.executable).resolve().parent / VOLUME_NAME
 else:
-    DATA = ROOT / "data"
+    VOLUME = ROOT / VOLUME_NAME
 
-# Read-only bundled assets.
+# Read-only bundled assets (shipped inside the volume folder as its first-run seed).
 PYPROJECT = ROOT / "pyproject.toml"
-LANG = ROOT / "lang"
-ICON_ICO = ROOT / "data" / "icon.ico"
-ICON_PNG = ROOT / "data" / "icon.png"
+ICON_ICO = ROOT / VOLUME_NAME / "icon.ico"
+ICON_PNG = ROOT / VOLUME_NAME / "icon.png"
+
+# zuv bundle settings file (.zuv/fhds.json), passed by zuv >= 0.6.1. None when not running from the bundle.
+ZUV_SETTINGS = Path(os.environ["ZUV_SETTINGS"]) if os.environ.get("ZUV_SETTINGS") else None

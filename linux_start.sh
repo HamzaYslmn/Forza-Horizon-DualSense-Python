@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FH DualSense - Linux/macOS launcher (zuv).
 # Bundle lives in app/. Auto-downloads from GitHub Releases if missing.
-# Set PRERELEASE=true to track rolling test builds (v999.0.0 tag).
+# Set PRERELEASE=true to follow prereleases (rolling v999.0.0 release) instead of stable releases.
 set -e
 
 PRERELEASE=false
@@ -13,19 +13,24 @@ REPO="HamzaYslmn/Forza-Horizon-DualSense-Python"
 
 if [ "$PRERELEASE" = "true" ]; then
     URL="https://github.com/$REPO/releases/download/v999.0.0/fhds.zuv.py"
-    FLAGS=(--prerelease)
 else
     URL="https://github.com/$REPO/releases/latest/download/fhds.zuv.py"
-    FLAGS=()
 fi
+FLAGS=()
 
-# Args starting with -- forward to bundle; rest = Steam wrapper game cmd.
+# Steam wrapper: the game command starts at the first argument that is a path or URL
+# (contains /) and runs to the end. Everything before it goes to the app, including
+# flag values such as --port 5301.
 GAME=()
 for a in "$@"; do
-    case "$a" in
-        --*) FLAGS+=("$a") ;;
-        *) GAME+=("$a") ;;
-    esac
+    if [ ${#GAME[@]} -gt 0 ]; then
+        GAME+=("$a")
+    else
+        case "$a" in
+            */*) GAME+=("$a") ;;
+            *) FLAGS+=("$a") ;;
+        esac
+    fi
 done
 
 trap 'c=$?; echo; echo "[fhds exited with code $c]"; [ ${#GAME[@]} -eq 0 ] && read -r -p "Press Enter to close..." _ || true; exit $c' EXIT
@@ -69,8 +74,7 @@ unset PYTHONHOME PYTHONPATH
 export PYTHONNOUSERSITE=1
 
 # Force uv to use its own managed Python (python-build-standalone) instead of
-# any broken system Python. The system Python may be missing tkinter's Tcl/Tk
-# data files; the managed build always ships a working one.
+# any broken or incomplete system Python; the managed build always works.
 export UV_PYTHON_PREFERENCE=only-managed
 
 exec uv run "$BUNDLE" "${FLAGS[@]}"

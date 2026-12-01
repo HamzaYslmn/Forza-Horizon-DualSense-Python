@@ -5,8 +5,7 @@ One-file ELF binary. On launch the bootloader extracts everything into a
 temp dir (MEIPASS) and auto-deletes it on exit. No Windows VERSIONINFO and
 no embedded icon (PyInstaller can't embed an icon into a bare ELF).
 
-Build:
-    packaging/linux/build_elf.sh
+Built by .github/workflows/release.yml (job "elf").
 """
 
 from pathlib import Path
@@ -20,14 +19,12 @@ datas = [
     (str(SRC / "pyproject.toml"), "."),
     (str(SRC / "lang"), "lang"),
 ]
-datas += collect_data_files("customtkinter")
 datas += collect_data_files("textual")
+datas += collect_data_files("soundcard")  # its C headers, read at runtime (haptics)
 
 hiddenimports = []
 hiddenimports += collect_submodules("textual")
-hiddenimports += collect_submodules("customtkinter")
-hiddenimports += collect_submodules("pystray")
-hiddenimports += ["PIL.Image", "PIL.ImageDraw"]
+hiddenimports += collect_submodules("soundcard")  # imports its platform backend by name
 
 a = Analysis(
     [str(SRC / "main.py")],

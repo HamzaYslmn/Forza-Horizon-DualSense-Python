@@ -1,20 +1,14 @@
-"""HidHide detection (Windows only).
-
-I do NOT call HidHideCLI. I only check whether HidHide is installed so
-the I/O loop can latch into persistent mode after the first successful
-connect (HidHide can cloak the device mid-session; persistent mode keeps
-the handle open and skips reconnect/watchdog churn).
-"""
-
-from __future__ import annotations
-
+"""Is HidHide installed? (Windows.) It can cloak the controller mid-session, so DualSense then keeps its
+handle after the first connect instead of reconnecting. HidHide itself is never called."""
+import functools
 import os
 import shutil
 import sys
 from pathlib import Path
 
 
-def _detect() -> bool:
+@functools.cache
+def is_detected() -> bool:
     if sys.platform != "win32":
         return False
     env = os.environ.get("HIDHIDE_CLI")
@@ -26,12 +20,3 @@ def _detect() -> bool:
     return (Path(pf) / "Nefarius Software Solutions" / "HidHide" / "x64"
             / "HidHideCLI.exe").is_file()
 
-
-_detected: bool | None = None
-
-
-def is_detected() -> bool:
-    global _detected
-    if _detected is None:
-        _detected = _detect()
-    return _detected

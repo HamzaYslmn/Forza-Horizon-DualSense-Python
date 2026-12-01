@@ -1,21 +1,17 @@
 """All tunables in one place. Forces 0-255, frequencies in Hz."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass
 
 
 @dataclass
 class Settings:
     # MARK: UDP
-    udp_host: str = "127.0.0.1"               # bind address for Forza Data Out
+    udp_host: str = "127.0.0.1"               # listen address: 0.0.0.0 = other PCs too; IPv6: ::1 (this PC) or ::
     udp_port: int = 5300                      # match Forza HUD setting
     udp_timeout: float = 0.5                  # socket recv timeout (s)
     udp_forward: bool = False                 # mirror raw packets to udp_forward_to (off by default)
     udp_forward_to: str = "127.0.0.1:5301"    # host:port targets (comma-separated) when udp_forward is on
 
     # MARK: Pedal shared
-    pedal_value_max: int = 255                # raw pedal byte range. DO NOT CHANGE
     wall_zones: int = 2                       # firmware end-wall depth; 1=top zone only, 9=full travel
 
     # MARK: L2 brake resistance
@@ -56,16 +52,17 @@ class Settings:
     throttle_wall_release_at: int = 200       # hysteresis exit byte. DO NOT CHANGE
 
     # MARK: R2 rev limiter
-    # Vibrates when rpm/max_rpm exceeds the ratio; brief hold smooths rpm bounce.
+    # Vibrates from the shift point (rev_limit_ratio of the redline learned per car), where the shift lights
+    # blink too; brief hold smooths rpm bounce.
     enable_rev_limiter: bool = True
-    rev_limit_ratio: float = 0.93             # fraction of max_rpm to fire at
+    rev_limit_ratio: float = 0.93             # shift point: share of the learned redline
     rev_limit_freq: int = 30                  # distinct from gravel/dirt drift (15/45 Hz)
     rev_limit_amp: int = 12                   # stronger than any drift surface so the warning stands out
     rev_limit_hold_ms: float = 120.0          # min on-time per trigger
 
     # MARK: R2 wheelspin buzz
-    # `wheelspin_amp` is the tarmac reference. Off-road / water amps scale off it
-    # (water 0.5x, dirt 1.5x, gravel 2x). Surface freqs are fixed in code.
+    # `wheelspin_amp` is the tarmac strength; dirt plays 2x, gravel 3x, water a fixed faint buzz.
+    # Surface frequencies are fixed in code (forzahorizon/trigger_effects.py).
     enable_wheelspin_buzz: bool = True
     wheelspin_amp: int = 3
 
@@ -103,6 +100,15 @@ class Settings:
     # USB and BT report different serials for the same controller.
     controller_lock_serial: str = ""
 
+    # MARK: Lights
+    enable_shift_lights: bool = True          # lightbar + player LEDs follow the revs
+    enable_abs_light: bool = True             # mic LED while ABS works
+    light_brightness: int = 30                # %: lightbar color scaled, player LEDs bright/medium/dim
+
+    # MARK: Haptics (USB and Bluetooth): the game's sound (the engine) on the controller's actuators
+    enable_haptics: bool = False              # global: the Default profile's reset must not switch it off
+    haptics_engine_gain: int = 100            # % of the captured sound; the speaker volume doesn't change it
+
     # MARK: System - updates
     check_for_updates: bool = False           # ZUV loader checks GitHub for a new release at launch
 
@@ -114,12 +120,11 @@ class Settings:
     dsx_port: int = 6969                      # match the port in DSX settings
 
     # MARK: System - language
-    # Module name in `lang/` (en, tr, zh, zh_tw, ja). Unknown codes fall back to English.
+    # Module name in `lang/` (en, de, ja, ru, tr, zh, zh_tw). Unknown codes fall back to English.
     language: str = "en"
 
     # MARK: System - auto exit
     # Closes when the game process disappears; telemetry-lost is a fallback for Task Manager kills.
     exit_on_game_close: bool = True
-    game_process_name_contains: tuple = ("forza",)   # substring match, case-insensitive
     game_poll_interval_s: float = 2.0                # psutil scan cadence
     telemetry_lost_exit_s: float = 60.0              # quit if no packets for this long after first packet

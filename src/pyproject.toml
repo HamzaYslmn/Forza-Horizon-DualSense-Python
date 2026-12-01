@@ -1,18 +1,15 @@
 [project]
 name = "fhds"
-version = "1.6.2"
+version = "2.0.0"
 description = "Forza Horizon DualSense adaptive triggers (Steam keeps rumble)."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "customtkinter>=5.2.2",
-    "dotenv>=0.9.9",
     "hidapi>=0.15.0",
-    "pillow>=11.0.0",
     "psutil>=7.2.2",
-    "pystray>=0.19.5",
+    "PySide6-Essentials>=6.8",
+    "soundcard>=0.4.6",                 # haptics: speaker loopback capture (pulls numpy, cffi; loaded only when on)
     "textual>=8.2.5",
-    "PyGObject>=3.42.0; sys_platform == 'linux'",
 ]
 
 [tool.pyrefly]
@@ -32,7 +29,8 @@ no-matching-overload = false
 
 [tool.zuv]
 entry = "main.py"
-volume = "data"
+volume = "data"                                   # user_preferences.json etc. survive updates
+update = "HamzaYslmn/Forza-Horizon-DualSense-Python"  # self-update from the latest GitHub release
 
 [tool.ruff]
 line-length = 120
