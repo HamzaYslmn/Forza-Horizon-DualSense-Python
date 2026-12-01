@@ -12,9 +12,8 @@ def _ioc(direction: int, type_: int, nr: int, size: int) -> int:
     return (direction << 30) | (size << 16) | (type_ << 8) | nr
 
 
-# HIDIOCGFEATURE(len) / HIDIOCSFEATURE(len): direction READ|WRITE, type 'H'.
+# HIDIOCGFEATURE(len): direction READ|WRITE, type 'H'.
 _HID_TYPE = ord("H")
-_HIDIOCSFEATURE_NR = 0x06
 _HIDIOCGFEATURE_NR = 0x07
 
 
@@ -23,7 +22,7 @@ def enumerate(vendor_id: int = 0, product_id: int = 0) -> list[dict]:
     for node in sorted(glob.glob("/dev/hidraw*")):
         try:
             with open(f"/sys/class/hidraw/{os.path.basename(node)}/device/uevent") as f:
-                fields = dict(l.strip().split("=", 1) for l in f if "=" in l)
+                fields = dict(line.strip().split("=", 1) for line in f if "=" in line)
             bus, vid, pid = (int(p, 16) for p in fields["HID_ID"].split(":"))
         except (OSError, KeyError, ValueError):
             continue
@@ -54,10 +53,6 @@ class device:
         buf = array.array("B", bytes([report_id]) + bytes(length))
         fcntl.ioctl(self._fd, _ioc(3, _HID_TYPE, _HIDIOCGFEATURE_NR, len(buf)), buf, True)
         return list(buf)
-
-    def send_feature_report(self, data):
-        buf = array.array("B", bytes(data))
-        return fcntl.ioctl(self._fd, _ioc(3, _HID_TYPE, _HIDIOCSFEATURE_NR, len(buf)), buf, True)
 
     def read(self, size, timeout_ms=0):
         # MARK: catch OSError (EBADF) - fd may close between caller's connected-check and read

@@ -62,14 +62,10 @@ datas = [
     (str(SRC / "pyproject.toml"), "."),
     (str(SRC / "lang"), "lang"),
 ]
-datas += collect_data_files("customtkinter")
 datas += collect_data_files("textual")
 
 hiddenimports = []
 hiddenimports += collect_submodules("textual")
-hiddenimports += collect_submodules("customtkinter")
-hiddenimports += collect_submodules("pystray")
-hiddenimports += ["PIL.Image", "PIL.ImageDraw"]
 
 a = Analysis(
     [str(SRC / "main.py")],

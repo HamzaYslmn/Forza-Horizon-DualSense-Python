@@ -1,6 +1,6 @@
-"""Forza Horizon backend: UDP telemetry listener + game-aware trigger logic."""
-from .udp_listener import UDPListener, parse_packet, PACKET_SIZE
-from .effects import Controller, TriggerAnimations
+"""Forza Horizon side: telemetry listener, trigger effects, game-process watcher."""
+from .effects import Controller
 from .process_watch import ProcessWatcher
+from .udp_listener import UDPListener, parse_packet
 
-__all__ = ["UDPListener", "parse_packet", "PACKET_SIZE", "Controller", "TriggerAnimations", "ProcessWatcher"]
+__all__ = ["Controller", "ProcessWatcher", "UDPListener", "parse_packet"]

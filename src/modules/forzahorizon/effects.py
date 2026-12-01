@@ -24,7 +24,7 @@ DRIVEN_WHEELS = {0: ("fl", "fr"), 1: ("rl", "rr"), 2: ("fl", "fr", "rl", "rr")}
 def _amp_to_strength(amp_byte):
     return max(1, min(8, (max(0, int(amp_byte)) // 32) + 1))
 
-def _max_slip(t, prefix, wheels=("fl", "fr", "rl", "rr")):
+def max_abs(t, prefix, wheels=("fl", "fr", "rl", "rr")):
     return max(abs(t[f"{prefix}_{w}"]) for w in wheels)
 
 def _ramp(value, deadzone, baseline, max_force, curve, ceiling):
@@ -144,8 +144,8 @@ class TriggerAnimations:
             return None
         if t["brake"] < max(1, s.abs_brake_threshold) or t["speed"] < s.abs_min_speed_kmh:
             return None
-        if (_max_slip(t, "tire_slip_ratio") < s.abs_slip_ratio_threshold
-                and _max_slip(t, "tire_combined_slip") < s.abs_combined_slip_threshold):
+        if (max_abs(t, "tire_slip_ratio") < s.abs_slip_ratio_threshold
+                and max_abs(t, "tire_combined_slip") < s.abs_combined_slip_threshold):
             return None
         return vibrate(s.abs_freq, s.abs_amp)
 

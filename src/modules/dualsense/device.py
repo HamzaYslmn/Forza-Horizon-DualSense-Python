@@ -1,0 +1,323 @@
+"""DualSense over HID: find controllers, write adaptive-trigger reports. Rumble bits stay Steam's."""
+import logging
+import struct
+import sys
+import threading
+import time
+import zlib
+
+# The Linux hidapi wheel uses libusb, which can't claim the gamepad interface the hid-playstation
+# driver owns, so Linux talks to /dev/hidraw directly.
+if sys.platform.startswith("linux"):
+    from . import _hidraw as hid
+else:
+    import hid
+
+from . import hidhide
+from .adaptive_trigger import M_RIGID, off
+
+log = logging.getLogger("fhds.dualsense")
+
+VENDOR_ID = 0x054C
+PRODUCT_IDS = (0x0CE6, 0x0DF2)  # DualSense, DualSense Edge
+TRIG_FLAGS = 0x04 | 0x08  # valid_flag0: right + left trigger
+
+# Output report layout per transport: report id, flag byte, right/left trigger offsets, size.
+USB = {"rid": 0x02, "flags": 1, "r": 11, "l": 22, "size": 64, "bt": False}
+BT = {"rid": 0x31, "flags": 2, "r": 12, "l": 23, "size": 78, "bt": True}
+_BT_CRC_SEED = zlib.crc32(b"\xA2")  # BT reports are CRC'd over 0xA2 + the first 74 bytes
+
+# Windows hidapi gives USB DualSenses no serial; we read the BT MAC once per path (feature report 0x09).
+# The lock keeps the UI thread and the I/O thread from opening the same device at once.
+_mac_cache: dict[bytes, str] = {}
+_mac_cache_lock = threading.Lock()
+
+
+def report(lay, left, right):
+    """One output report that sets both triggers. Frames are (mode, params) from adaptive_trigger."""
+    buf = bytearray(lay["size"])
+    buf[0] = lay["rid"]
+    if lay["bt"]:
+        buf[1] = 0x02
+    buf[lay["flags"]] = TRIG_FLAGS
+    for pos, (mode, params) in ((lay["r"], right), (lay["l"], left)):
+        buf[pos] = mode
+        buf[pos + 1:pos + 1 + len(params)] = params[:10]
+    if lay["bt"]:
+        struct.pack_into("<I", buf, 74, zlib.crc32(memoryview(buf)[:74], _BT_CRC_SEED))
+    return buf
+
+
+def find_controllers():
+    """Gamepad interfaces of connected DualSenses (usage page 1 / usage 5), each with a serial when known.
+    A controller on both USB and BT is listed once: wired wins."""
+    devices = [d for d in hid.enumerate(VENDOR_ID, 0)
+               if d.get("product_id") in PRODUCT_IDS and d.get("usage_page", 1) == 1 and d.get("usage", 5) == 5]
+    for d in devices:
+        if d.get("serial_number"):
+            continue
+        path = d["path"]
+        with _mac_cache_lock:
+            mac = _mac_cache.get(path)
+            if mac is None:
+                dev = hid.device()
+                try:
+                    dev.open_path(path)
+                    data = dev.get_feature_report(0x09, 64)
+                except (OSError, IOError) as e:
+                    log.warning("feature 0x09 read failed on %r: %s", path, e)
+                    dev.close()
+                    continue
+                dev.close()
+                if len(data) < 7:  # hidapi can return [] on a BT timeout: don't cache a bad serial
+                    continue
+                mac = "".join(f"{b:02x}" for b in data[6:0:-1])  # bytes 1-6: MAC, little-endian
+                _mac_cache[path] = mac
+        d["serial_number"] = mac
+    wired = {d["serial_number"] for d in devices if d.get("serial_number") and not is_bluetooth(d)}
+    return [d for d in devices if not (is_bluetooth(d) and d.get("serial_number") in wired)]
+
+
+def is_bluetooth(info):
+    bus_type = info.get("bus_type")  # Windows: USB 1, BT 2. Linux hidraw: USB 3, BT 5
+    if bus_type in (2, 5):
+        return True
+    if bus_type in (1, 3):
+        return False
+    path = info.get("path", b"")
+    path = (path.encode() if isinstance(path, str) else path).upper()
+    return b"BTHENUM" in path or b"BLUETOOTH" in path
+
+
+def identify_pulse(info, force=180, duration_s=0.2):
+    """Buzz both triggers of one controller (a find_controllers() entry). False if it couldn't."""
+    lay = BT if is_bluetooth(info) else USB
+    dev = hid.device()
+    try:
+        dev.open_path(info["path"])
+    except (OSError, IOError) as e:
+        log.warning("identify_pulse: open_path failed on %r: %s", info.get("path"), e)
+        return False
+    try:
+        pulse = (M_RIGID, (0, force))
+        dev.write(report(lay, pulse, pulse))
+        time.sleep(duration_s)
+        dev.write(report(lay, off(), off()))
+        return True
+    except (OSError, IOError) as e:
+        log.warning("identify_pulse: write failed on %r: %s", info.get("path"), e)
+        return False
+    finally:
+        dev.close()
+
+
+class DualSense:
+    """Trigger writer that survives a missing or dropped controller: an I/O thread connects, writes the
+    latest frame, and watches the input stream to notice drops."""
+
+    INPUT_IDLE_TIMEOUT_S = 3.0  # DualSense streams input at hundreds of Hz; silence this long = gone
+
+    def __init__(self, startup_pulse_force=180, enable_startup_pulse=True, reconnect_interval_s=5.0,
+                 enable_reconnect=False, controller_lock_serial=""):
+        self.dev = None
+        self.dev_serial = None
+        self.lay = USB
+        self._lock = threading.Lock()
+        self._left = self._right = off()
+        self._dirty = False
+        self._running = False
+        self._thread = None
+        self._wake = threading.Event()  # set() and close() wake the I/O thread instead of polling
+        self._pulse_force = startup_pulse_force
+        self._enable_startup_pulse = enable_startup_pulse
+        self._reconnect_interval = reconnect_interval_s
+        self._enable_reconnect = enable_reconnect
+        self._lock_serial = controller_lock_serial  # "" = first found; falls back to that if missing
+        self._ever_connected = False
+        self._open_hinted = self._waiting_hinted = False
+        self._last_attempt = -1e9
+        self._last_input_at = 0.0
+        self._last_enum_count = -1
+
+    @property
+    def connected(self):
+        return self.dev is not None
+
+    @property
+    def persistent(self):
+        """Latched: keep the handle after the first connect and ignore drops. On with HidHide (which can
+        cloak the device mid-session) or when auto-reconnect is off."""
+        return self._ever_connected and (hidhide.is_detected() or not self._enable_reconnect)
+
+    def open(self):
+        """Start the I/O thread. Never raises if the controller is absent."""
+        log.info("HidHide: %s", "detected" if hidhide.is_detected() else "not detected")
+        if hidhide.is_detected() or not self._enable_reconnect:
+            log.info("Latched mode: handle held silently after connect (HidHide detected or auto-reconnect off).")
+        else:
+            log.info("Reconnect mode: auto-reconnect every %.0fs after drops", self._reconnect_interval)
+        self._running = True
+        self._thread = threading.Thread(target=self._io, daemon=True)
+        self._thread.start()
+
+    def close(self):
+        self._running = False
+        self._wake.set()
+        if self._thread:
+            self._thread.join(timeout=2.0)
+        self._disconnect()
+
+    def set(self, left, right):
+        with self._lock:
+            self._left, self._right, self._dirty = left, right, True
+        self._wake.set()
+
+    def set_reconnect_enabled(self, enabled):
+        if bool(enabled) == self._enable_reconnect:
+            return
+        self._enable_reconnect = bool(enabled)
+        self._wake.set()
+        if enabled:
+            log.info("Auto-reconnect enabled - drops will retry every %.0fs.", self._reconnect_interval)
+        else:
+            log.info("Auto-reconnect disabled%s.",
+                     " (HidHide detected - device will latch after connect)" if hidhide.is_detected() else "")
+
+    def set_reconnect_interval(self, interval_s):
+        if float(interval_s) == self._reconnect_interval:
+            return
+        self._reconnect_interval = float(interval_s)
+        self._wake.set()
+        log.info("Reconnect interval = %.1fs", self._reconnect_interval)
+
+    def set_selection(self, lock_serial):
+        """Controller to use on the next connect; force_reconnect() switches now."""
+        self._lock_serial = lock_serial
+
+    def force_reconnect(self):
+        """Drop the handle and reconnect now, even with auto-reconnect off (clears latched for one cycle)."""
+        self._ever_connected = False
+        self._last_attempt = -1e9
+        self._disconnect("user-initiated switch")
+        self._wake.set()
+
+    def _safe_write(self, buf):
+        """For pulses and the off-frame on disconnect, when the device may already be gone."""
+        try:
+            self.dev.write(buf)
+        except Exception:
+            pass
+
+    def _try_connect(self):
+        devices = find_controllers()
+        if len(devices) != self._last_enum_count:  # log only changes: shows when the OS hides the device
+            self._last_enum_count = len(devices)
+            if devices:
+                log.info("HID enumerate: %d DualSense interface(s): %s", len(devices), ", ".join(
+                    f"[pid=0x{d.get('product_id', 0):04x} up={d.get('usage_page')} u={d.get('usage')} "
+                    f"bus={d.get('bus_type')}]" for d in devices))
+            else:
+                log.info("HID enumerate: 0 DualSense interfaces visible "
+                         "(controller off, cable loose, or hidden by HidHide/Steam Input).")
+        if not devices:
+            if not self._waiting_hinted:
+                log.info("Waiting for DualSense - retrying every %.0fs", self._reconnect_interval)
+                self._waiting_hinted = True
+            return False
+        info = next((d for d in devices if self._lock_serial and d.get("serial_number") == self._lock_serial),
+                    devices[0])
+        try:
+            dev = hid.device()
+            dev.open_path(info["path"])
+            dev.set_nonblocking(True)
+        except (OSError, IOError) as e:
+            if not self._open_hinted:
+                self._open_hinted = True
+                if sys.platform.startswith("linux"):  # almost always the udev rule is missing
+                    log.error("DualSense open failed (%s). Install the udev rule:\n"
+                              "  sudo cp packaging/linux/70-dualsense.rules /etc/udev/rules.d/\n"
+                              "  sudo udevadm control --reload-rules && sudo udevadm trigger\n"
+                              "Then unplug/replug (USB) or re-pair (Bluetooth).", e)
+                else:
+                    log.warning("DualSense open failed (%s) - another app (Steam Input, SISR, reWASD) "
+                                "may hold it exclusively.", e)
+            return False
+        self.dev = dev
+        self.dev_serial = info.get("serial_number") or ""
+        self.lay = BT if is_bluetooth(info) else USB
+        self._open_hinted = self._waiting_hinted = False
+        self._ever_connected = True
+        self._last_input_at = time.monotonic()
+        log.info("DualSense connected (%s)%s", "BT" if self.lay["bt"] else "USB",
+                 " - latched" if self.persistent else "")
+        if self._enable_startup_pulse:
+            pulse = (M_RIGID, (0, self._pulse_force))
+            self._safe_write(report(self.lay, pulse, pulse))
+            time.sleep(0.2)
+            self._safe_write(report(self.lay, off(), off()))
+        return True
+
+    def _disconnect(self, reason=""):
+        if self.persistent and self._running:  # latched: keep the handle through transient errors
+            return
+        was_connected = self.dev is not None
+        if was_connected:
+            self._safe_write(report(self.lay, off(), off()))
+            try:
+                self.dev.close()
+            except Exception:
+                pass
+        self.dev = self.dev_serial = None
+        if was_connected and self._running:  # not on shutdown
+            suffix = f" ({reason})" if reason else ""
+            if self._enable_reconnect:
+                log.warning("DualSense disconnected%s - retrying every %.0fs", suffix, self._reconnect_interval)
+            else:
+                log.warning("DualSense disconnected%s - auto-reconnect is disabled "
+                            "(enable it in the System tab to recover automatically).", suffix)
+
+    def _io(self):
+        while self._running:
+            now = time.monotonic()
+            if not self.connected:
+                # The first connect always retries; reconnects after a drop only with auto-reconnect on.
+                if (self._enable_reconnect or not self._ever_connected) and \
+                        now - self._last_attempt >= self._reconnect_interval:
+                    self._last_attempt = now
+                    self._try_connect()
+                self._wake.wait(0.5)
+                self._wake.clear()
+                continue
+
+            persistent = self.persistent
+            # Drain one input report for the drop watchdog. timeout_ms=0: set_nonblocking() is unreliable
+            # on Windows Bluetooth, where read() would block ~30 s after a drop.
+            try:
+                data = self.dev.read(self.lay["size"], timeout_ms=0)
+            except OSError as e:
+                if not persistent:
+                    self._disconnect(f"read failed: {e}")
+                    continue
+                data = None
+            if data:
+                self._last_input_at = now
+            elif not persistent and now - self._last_input_at >= self.INPUT_IDLE_TIMEOUT_S:
+                self._disconnect(f"no input for {self.INPUT_IDLE_TIMEOUT_S:.0f}s")
+                continue
+
+            with self._lock:
+                dirty, left, right = self._dirty, self._left, self._right
+                self._dirty = False
+            if dirty:
+                try:
+                    n = self.dev.write(report(self.lay, left, right))
+                except Exception as e:
+                    if not persistent:
+                        self._disconnect(f"write failed: {e}")
+                        continue
+                    n = None
+                if not persistent and n is not None and n <= 0:
+                    self._disconnect(f"write returned {n}")
+                    continue
+            self._wake.wait(0.5)
+            self._wake.clear()

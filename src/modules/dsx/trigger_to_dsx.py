@@ -23,8 +23,9 @@ MultiplePositionFeedback is itself a 0-8 firmware effect, so the zone resistance
 path loses nothing. CustomTriggerValue / Rigid keeps brake/throttle force at raw
 0-255 resolution (pure resistance, no buzz).
 
-Protocol (DSX repo, Mod System v3.1+):
-    {"instructions": [{"type": <int>, "parameters": [...]}]}   type 1=TriggerUpdate, 7=Reset
+Protocol (DSX Mod System docs, checked 2026-11; names are case-insensitive, unknown keys ignored):
+    {"instructions": [{"type": <int>, "parameters": [...]}]}   type 1=TriggerUpdate, 7=ResetToUserSettings
+    parameters[0] = controller index (0 = first in DSX's list; -1 = the one selected in DSX, newer builds)
     structured: [0, trigger, mode, *values]
     custom    : [0, trigger, 12(CustomTriggerValue), CustomTriggerValueMode, *7 bytes]
     vibrate   : [0, trigger, 8(VibrateTrigger), intensity 0-255]

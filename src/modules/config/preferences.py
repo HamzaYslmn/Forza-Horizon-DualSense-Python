@@ -64,7 +64,7 @@ class PreferencesError(Exception):
     """Raised when user_preferences.json cannot be parsed or is incompatible."""
 
 
-def _version() -> str:
+def version() -> str:
     try:
         m = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', PYPROJECT.read_text(encoding="utf-8"))
         return m.group(1) if m else ""
@@ -123,7 +123,7 @@ def _read() -> dict:
 
 
 def _write(raw: dict) -> None:
-    raw["version"] = _version()
+    raw["version"] = version()
     # MARK: atomic write - avoid corrupt file on power loss / mid-write crash
     try:
         paths.VOLUME.mkdir(parents=True, exist_ok=True)

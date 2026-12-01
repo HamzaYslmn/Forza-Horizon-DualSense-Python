@@ -1,188 +1,133 @@
-# -*- coding: utf-8 -*-
-"""Deutsch (German) catalog. Keys are the English source strings."""
+"""Deutsch catalog. Keys are the English source strings; a missing key shows in English."""
+# ruff: noqa: E501  (translation data: one entry per line)
 
 NAME = "Deutsch"
 
 STRINGS = {
-    # --- chrome / tabs ---
-    "Controls": "Steuerung",
-    "Profiles": "Profile",
-    "Settings": "Einstellungen",
-    "System": "System",
-    "Language": "Sprache",
-    "Logs": "Protokoll",
-    "Quit": "Beenden",
-    "♥ Sponsor": "♥ Sponsor",
-    "Changelog": "Änderungsprotokoll",
-    "connected": "verbunden",
-    "waiting": "wartet",
-    "active": "aktiv",
-    "(none)": "(keine)",
-    "Backend failed: {error}": "Backend fehlgeschlagen: {error}",
-    "Profile: {name}": "Profil: {name}",
-    "Active: {name}": "Aktiv: {name}",
-
-    # --- controls tab (per-trigger effect switches) ---
+    "L2 - Brake": "L2 - Bremse",
     "Shift thump": "Schaltruck",
     "ABS rumble": "ABS-Vibration",
     "Static brake wall": "Statische Bremswand",
     "Brake stiffness": "Bremswiderstand",
     "Handbrake stiffness bonus": "Zusätzlicher Handbremswiderstand",
+    "R2 - Throttle": "R2 - Gas",
     "Redline buzz": "Drehzahlgrenze-Surren",
     "Wheelspin buzz": "Radschlupf-Surren",
     "Idle buzz": "Leerlauf-Surren",
     "Throttle stiffness": "Gaswiderstand",
-
-    # --- settings tab sections ---
     "Pedal dead zones": "Pedal-Totzonen",
-    "Left trigger - Brake force": "Linker Trigger - Bremskraft",
-    "Left trigger - Static wall (optional)": "Linker Trigger - Statische Wand (optional)",
-    "Right trigger - Gas force": "Rechter Trigger - Gaskraft",
-    "ABS (anti-lock brake) rumble": "ABS (Antiblockiersystem)-Vibration",
-    "Redline (rev limiter) buzz": "Drehzahlgrenze (Drehzahlbegrenzer)-Surren",
-    "Wheelspin buzz": "Radschlupf-Surren",
-    "Idle buzz": "Leerlauf-Surren",
-    "Gear shift thump": "Schaltruck",
-
-    # --- settings tab fields ---
     "Gas trigger dead zone": "Gas-Trigger-Totzone",
     "Brake trigger dead zone": "Brems-Trigger-Totzone",
+    "Left trigger - Brake force": "Linker Trigger - Bremskraft",
     "Resting stiffness": "Ruhewiderstand",
     "Hard-press stiffness": "Widerstand bei vollem Druck",
     "Stiffness curve shape": "Form der Widerstandskurve",
     "Handbrake extra stiffness": "Zusätzlicher Handbremswiderstand",
+    "Left trigger - Static wall (optional)": "Linker Trigger - Statische Wand (optional)",
     "Wall position on the trigger": "Wandposition am Trigger",
     "Wall hardness": "Wandhärte",
+    "Right trigger - Gas force": "Rechter Trigger - Gaskraft",
+    "ABS (anti-lock brake) rumble": "ABS (Antiblockiersystem)-Vibration",
     "Only when braking harder than": "Nur beim Bremsen stärker als",
     "Only when faster than (km/h)": "Nur bei Geschwindigkeit über (km/h)",
     "Wheel slip sensitivity": "Radschlupf-Empfindlichkeit",
     "Tire grip sensitivity": "Reifengrip-Empfindlichkeit",
     "Rumble speed (Hz)": "Vibrationsfrequenz (Hz)",
     "Rumble strength": "Vibrationsstärke",
+    "Redline (rev limiter) buzz": "Drehzahlgrenze (Drehzahlbegrenzer)-Surren",
     "Fire near redline at": "Auslösen nahe Drehzahlgrenze bei",
     "Buzz speed (Hz)": "Surrfrequenz (Hz)",
     "Buzz strength": "Surrstärke",
     "Buzz hold time (ms)": "Surr-Haltezeit (ms)",
     "Idle strength": "Leerlaufstärke",
+    "Gear shift thump": "Schaltruck",
     "Thump speed (Hz)": "Ruckfrequenz (Hz)",
     "Thump strength": "Ruckstärke",
     "Thump length (ms)": "Ruckdauer (ms)",
-
-    # --- settings tab buttons / hints ---
-    "Reset to defaults": "Auf Standard zurücksetzen",
-    "Click again to confirm reset": "Zum Bestätigen erneut klicken",
-    "In Forza HUD: host 127.0.0.1 (try ::1 if it fails).":
-        "Im Forza-HUD: Host 127.0.0.1 (bei Problemen ::1 versuchen).",
-    "Forward telemetry": "Telemetrie weiterleiten",
-    "Mirror every received packet to another app (e.g. SimHub) without taking the port from it.":
-        "Spiegelt jedes empfangene Paket an eine andere App (z. B. SimHub), ohne ihr den Port wegzunehmen.",
-    "Forward to": "Weiterleiten an",
-    "host:port targets, comma-separated. Default 127.0.0.1:5301.":
-        "host:port-Ziele, durch Komma getrennt. Standard 127.0.0.1:5301.",
-    "UDP port {port} is in use. Close the other listener or change the port in the System tab.":
-        "UDP-Port {port} ist belegt. Schließen Sie den anderen Listener oder ändern Sie den Port im System-Tab.",
-
-    # --- system tab sections / fields ---
-    "Forza telemetry (applies on next launch)": "Forza-Telemetrie (wird beim nächsten Start übernommen)",
-    "Startup pulse": "Start-Impuls",
-    "Reconnect": "Wiederverbinden",
-    "Game detection": "Spielerkennung",
-    "UDP port": "UDP-Port",
-    "Startup buzz strength": "Start-Surrstärke",
-    "Auto-reconnect when controller drops": "Automatisch wiederverbinden bei Controller-Verlust",
-    "Reconnect check interval (s)": "Prüfintervall für Wiederverbindung (s)",
-    "Auto-exit when the game closes": "Automatisch beenden, wenn das Spiel schließt",
-    "Game-watch check interval (s)": "Prüfintervall der Spielüberwachung (s)",
-
-    # --- DSX ---
     "DSX": "DSX",
     "DSX integration": "DSX-Integration",
-    "Send triggers to DualSenseX over UDP. Takes effect immediately.":
-        "Trigger über UDP an DualSenseX senden. Wird sofort wirksam.",
-    "DSX connection": "DSX-Verbindung",
+    "Send triggers to DualSenseX over UDP. Takes effect immediately.": "Trigger über UDP an DualSenseX senden. Wird sofort wirksam.",
+    "Default 127.0.0.1. Must match the host in DSX.": "Standard 127.0.0.1. Muss mit dem Host in DSX übereinstimmen.",
     "Host": "Host",
+    "Default 6969. Used only when DSX doesn't publish its own port.": "Standard 6969. Wird nur verwendet, wenn DSX seinen Port nicht selbst veröffentlicht.",
     "Port": "Port",
-    "Default 127.0.0.1. Match the host in DSX settings.":
-        "Standard 127.0.0.1. Muss mit dem Host in den DSX-Einstellungen übereinstimmen.",
-    "Default 6969. Match the port in DSX settings.":
-        "Standard 6969. Muss mit dem Port in den DSX-Einstellungen übereinstimmen.",
-    "DSX is active - controller managed by DSX. Disable DSX to select a controller here.":
-        "DSX ist aktiv - Controller wird von DSX verwaltet. Deaktivieren Sie DSX, um hier einen Controller auszuwählen.",
-    "DSX: active": "DSX: aktiv",
-    "DSX: off": "DSX: aus",
-
-    # --- system tab controller block ---
-    "Controller": "Controller",
-    "Lock to controller": "Auf Controller festlegen",
-    "Rescan": "Neu suchen",
-    "Auto (first found)": "Automatisch (erster gefundener)",
-    "attached now": "jetzt verbunden",
-    "(no serial - not selectable)": "(keine Seriennummer - nicht auswählbar)",
-
-    # --- system tab updates block ---
-    "Updates": "Updates",
-    "Check for updates at launch": "Beim Start nach Updates suchen",
-    "When off, ZUV will not prompt for updates on startup. Toggle on and restart the app to check for a new release.":
-        "Wenn deaktiviert, fragt ZUV beim Start nicht nach Updates. Aktivieren Sie die Option und starten Sie die App neu, um nach einer neuen Version zu suchen.",
-    "ZUV not found: this build is not running inside a ZUV bundle, so the update toggle has nothing to control. Run the bundled .zuv.py to manage updates.":
-        "ZUV nicht gefunden: Dieser Build läuft nicht in einem ZUV-Bundle, daher steuert der Update-Schalter nichts. Führen Sie die gebündelte .zuv.py aus, um Updates zu verwalten.",
-
-    # --- profiles tab ---
+    "Forza telemetry (applies on next launch)": "Forza-Telemetrie (wird beim nächsten Start übernommen)",
+    "Data Out IP Port": "Data Out IP Port",
+    "In Forza: Settings > HUD and Gameplay. Turn Data Out on, set Data Out IP Address to 127.0.0.1 (or ::1 if nothing arrives) and Data Out IP Port to this number.": "In Forza: Settings > HUD and Gameplay. Data Out einschalten, Data Out IP Address auf 127.0.0.1 setzen (oder ::1, falls nichts ankommt) und Data Out IP Port auf diese Zahl.",
+    "Forward telemetry": "Telemetrie weiterleiten",
+    "Send a copy of every packet to other apps (e.g. SimHub), so they can read Forza at the same time.": "Sendet eine Kopie jedes Pakets an andere Apps (z. B. SimHub), damit sie Forza gleichzeitig lesen können.",
+    "Forward to": "Weiterleiten an",
+    "host:port, separate several with commas. Default 127.0.0.1:5301.": "host:port, mehrere durch Kommas getrennt. Standard: 127.0.0.1:5301.",
+    "Startup buzz strength": "Start-Surrstärke",
+    "Startup pulse": "Start-Impuls",
+    "Reconnect": "Wiederverbinden",
+    "Auto-reconnect when controller drops": "Automatisch wiederverbinden bei Controller-Verlust",
+    "Reconnect check interval (s)": "Prüfintervall für Wiederverbindung (s)",
+    "Game detection": "Spielerkennung",
+    "Auto-exit when the game closes": "Automatisch beenden, wenn das Spiel schließt",
+    "Game-watch check interval (s)": "Prüfintervall der Spielüberwachung (s)",
+    "Sponsor": "Sponsor",
+    "Changelog": "Änderungsprotokoll",
+    "(none)": "(keine)",
+    "Profile": "Profil",
+    "Saved profiles": "Gespeicherte Profile",
     "Load": "Laden",
     "Rename": "Umbenennen",
     "Delete": "Löschen",
-    "Save": "Speichern",
-    "New profile name": "Neuer Profilname",
-    "File: {path}": "Datei: {path}",
-    "Note: the [b]Default[/] profile is reset to built-in values every time the app launches so new features and tuning come through. System settings (System tab) are preserved. To keep your own tuning across launches, save it as a named profile here.":
-        "Hinweis: Das Profil [b]Default[/] wird bei jedem Start auf die integrierten Werte zurückgesetzt, damit neue Funktionen und Abstimmungen übernommen werden. Die Systemeinstellungen (System-Tab) bleiben erhalten. Um Ihre eigene Abstimmung über Neustarts hinweg zu behalten, speichern Sie sie hier als benanntes Profil.",
-    "Profile": "Profil",
-    "Saved profiles": "Gespeicherte Profile",
     "Save current settings": "Aktuelle Einstellungen speichern",
+    "New profile name": "Neuer Profilname",
     "Save profile": "Profil speichern",
+    "The Default profile resets on every launch to pick up new features and tuning. System tab settings are preserved. Save a named profile to keep your own tuning.": "Das Default-Profil wird bei jedem Start zurückgesetzt, um neue Funktionen und Abstimmungen zu übernehmen. Die Einstellungen im System-Tab bleiben erhalten. Speichern Sie ein benanntes Profil, um Ihre eigene Abstimmung zu behalten.",
+    "File: {path}": "Datei: {path}",
     "Share profile": "Profil teilen",
+    "Export the selected profile as a short code (copied to your clipboard), or paste a code below and import it.": "Das ausgewählte Profil als Kurzcode exportieren (in die Zwischenablage kopiert) oder unten einen Code einfügen und importieren.",
     "Export & Copy": "Exportieren & Kopieren",
     "Import": "Importieren",
-    "Export the selected profile as a short code (copied to your clipboard), or paste a code below and import it.":
-        "Das ausgewählte Profil als Kurzcode exportieren (in die Zwischenablage kopiert) oder unten einen Code einfügen und importieren.",
-    "Save and switch named snapshots of your settings.":
-        "Benannte Schnappschüsse Ihrer Einstellungen speichern und wechseln.",
-    "The Default profile resets on every launch to pick up new features and tuning. System tab settings are preserved. Save a named profile to keep your own tuning.":
-        "Das Default-Profil wird bei jedem Start zurückgesetzt, um neue Funktionen und Abstimmungen zu übernehmen. Die Einstellungen im System-Tab bleiben erhalten. Speichern Sie ein benanntes Profil, um Ihre eigene Abstimmung zu behalten.",
+    "active": "aktiv",
     "No profile selected.": "Kein Profil ausgewählt.",
-    "Copied {name} to clipboard.": "{name} in die Zwischenablage kopiert.",
-    "Copy failed. Select the code and copy manually.": "Kopieren fehlgeschlagen. Markieren Sie den Code und kopieren Sie ihn manuell.",
     "Export failed.": "Export fehlgeschlagen.",
+    "Copied {name} to clipboard.": "{name} in die Zwischenablage kopiert.",
     "Paste a code first.": "Fügen Sie zuerst einen Code ein.",
     "Invalid share code.": "Ungültiger Freigabecode.",
     "Imported as {name}.": "Als {name} importiert.",
-
-    # --- controls / system descriptions ---
-    "Toggle individual trigger effects. Changes save instantly.":
-        "Einzelne Trigger-Effekte umschalten. Änderungen werden sofort gespeichert.",
-    "Lock the app to a specific DualSense, or let it pick the first one.":
-        "Die App auf einen bestimmten DualSense festlegen oder den ersten gefundenen verwenden.",
-    "UDP port {port} in use": "UDP-Port {port} belegt",
-
-    # --- logs tab ---
-    "Level": "Stufe",
-    "level": "Stufe",
-    "pause": "Pause",
-    "resume": "Fortsetzen",
-    "clear": "Leeren",
-    "latched": "fixiert",
-    "Live application output. Increase verbosity for debugging.":
-        "Live-Ausgabe der App. Für die Fehlersuche die Ausführlichkeit erhöhen.",
-
-    # --- language tab ---
+    "Reset to defaults": "Auf Standard zurücksetzen",
+    "Click again to confirm reset": "Zum Bestätigen erneut klicken",
+    "Controller": "Controller",
+    "Lock the app to a specific DualSense, or let it pick the first one.": "Die App auf einen bestimmten DualSense festlegen oder den ersten gefundenen verwenden.",
+    "Rescan": "Neu suchen",
+    "DSX is active - controller managed by DSX. Disable DSX to select a controller here.": "DSX ist aktiv - Controller wird von DSX verwaltet. Deaktivieren Sie DSX, um hier einen Controller auszuwählen.",
+    "Updates": "Updates",
+    "ZUV not found: this build is not running inside a ZUV bundle, so the update toggle has nothing to control. Run the bundled .zuv.py to manage updates.": "ZUV nicht gefunden: Dieser Build läuft nicht in einem ZUV-Bundle, daher steuert der Update-Schalter nichts. Führen Sie die gebündelte .zuv.py aus, um Updates zu verwalten.",
+    "Check for updates at launch": "Beim Start nach Updates suchen",
+    "When off, ZUV will not prompt for updates on startup. Toggle on and restart the app to check for a new release.": "Wenn deaktiviert, fragt ZUV beim Start nicht nach Updates. Aktivieren Sie die Option und starten Sie die App neu, um nach einer neuen Version zu suchen.",
+    "Auto (first found)": "Automatisch (erster gefundener)",
+    "attached now": "jetzt verbunden",
+    "(no serial - not selectable)": "(keine Seriennummer - nicht auswählbar)",
     "Available languages": "Verfügbare Sprachen",
-    "Pick a language, then restart the app to apply it.":
-        "Wählen Sie eine Sprache und starten Sie die App neu, um sie zu übernehmen.",
-    "Restart the app to apply your choice.":
-        "Starten Sie die App neu, um Ihre Auswahl zu übernehmen.",
-    "Restart the app to apply the new language.":
-        "Starten Sie die App neu, um die neue Sprache zu übernehmen.",
-
-    # --- external links ---
-    "Sponsor": "Sponsor",
+    "Restart the app to apply the new language.": "Starten Sie die App neu, um die neue Sprache zu übernehmen.",
+    "Level": "Stufe",
+    "pause": "Pause",
+    "clear": "Leeren",
+    "resume": "Fortsetzen",
+    "Controls": "Steuerung",
+    "Toggle individual trigger effects. Changes save instantly.": "Einzelne Trigger-Effekte umschalten. Änderungen werden sofort gespeichert.",
+    "Profiles": "Profile",
+    "Save and switch named snapshots of your settings.": "Benannte Schnappschüsse Ihrer Einstellungen speichern und wechseln.",
+    "All changes save instantly.": "Alle Änderungen werden sofort gespeichert.",
+    "Settings": "Einstellungen",
+    "Controller, updates, and app-level options.": "Controller, Updates und App-Optionen.",
+    "System": "System",
+    "Language": "Sprache",
+    "Restart the app to apply your choice.": "Starten Sie die App neu, um Ihre Auswahl zu übernehmen.",
+    "Live application output. Increase verbosity for debugging.": "Live-Ausgabe der App. Für die Fehlersuche die Ausführlichkeit erhöhen.",
+    "Logs": "Protokoll",
+    "UDP port {port} is in use. Close the other listener or change the port in the System tab.": "UDP-Port {port} ist belegt. Schließen Sie den anderen Listener oder ändern Sie den Port im System-Tab.",
+    "Backend failed: {error}": "Backend fehlgeschlagen: {error}",
+    "DSX: active": "DSX: aktiv",
+    "DSX: off": "DSX: aus",
+    "connected": "verbunden",
+    "latched": "fixiert",
+    "waiting": "wartet",
+    "Quit": "Beenden",
+    "Lock to controller": "Auf Controller festlegen",
 }

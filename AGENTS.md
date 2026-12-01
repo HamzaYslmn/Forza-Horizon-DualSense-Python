@@ -17,7 +17,7 @@ In game: Settings -> HUD and Gameplay -> Data Out ON, IP `127.0.0.1`, port `5300
 
 ## Always test before reporting or merging
 
-1. From source: `cd src; uv run main.py`, plus `--headless` or `--gui` if you touched those paths.
+1. From source: `cd src; uv run main.py`, plus `--headless` or `--tui` if you touched those paths.
 2. As a bundle: build with the command above, run it from a scratch folder with `ZUV_AUTO_UPDATE=0`.
 3. Release or update changes: push to `dev` with `prerelease` in the commit message, download the
    prerelease (`releases/download/v999.0.0/fhds.zuv.py`) and run it. Only then merge to `main`.
@@ -45,16 +45,19 @@ in it (`preferences.apply_update_check`). `ZUV_AUTO_UPDATE=1|0` overrides the to
 | change a tunable or switch an effect off | `src/modules/config/settings.py` (all tunables live here) |
 | change persistence / profiles | `src/modules/config/preferences.py`, `profiles.py`; paths in `paths.py` |
 | change how an effect feels | `src/modules/dualsense/adaptive_trigger.py` (primitives), `src/modules/forzahorizon/effects.py` (game logic) |
-| touch raw HID bytes | `src/modules/dualsense/main.py` |
-| add a telemetry field | `src/modules/forzahorizon/udp_listener.py` |
+| touch raw HID bytes | `src/modules/dualsense/device.py` (`report()` builds every output report) |
+| add a telemetry field | `src/modules/forzahorizon/udp_listener.py` (`parse_packet` maps the whole packet) |
 | per-packet loop | `src/modules/loop.py` |
-| DSX mode | `src/modules/dsx/` |
-| UI | `src/modules/gui/` (CustomTkinter), `src/modules/tui/` (Textual) |
+| DSX mode | `src/modules/dsx/`: `trigger_to_dsx.py` (trigger frames -> DSX packets), `client.py` (UDP; resends every 3 s because DSX drops mod changes ~60 s after the last packet; reads DSX answers and port file) |
+| backend start / stop / hot-swap, saving a setting | `src/modules/session.py` (shared by GUI, TUI, `--headless`) |
+| what a settings screen shows | `src/modules/config/schema.py` (shared by GUI and TUI) |
+| UI | `src/modules/gui/` (Qt) and `src/modules/tui/` (Textual): each `app.py` + `pages.py` + `widgets.py` |
 | add or translate a language | `src/lang/<code>.py` with `NAME` + `STRINGS` |
 | CLI / startup | `src/main.py` |
 
-Frame: `UDP 5300 -> parse_packet -> TriggerAnimation.update -> (left, right) -> DualSense.set (on change only)`.
-Trigger command = `(mode, p1, p2)`: `M_OFF 0x05` free, `M_RIGID 0x01` constant force, `M_PULSE 0x06` vibration.
+Frame: `UDP 5300 -> parse_packet -> Controller.update -> (left, right) -> DualSense.set (on change only)`.
+Trigger frame = `(mode, params)`: `M_OFF 0x05`, `M_RIGID 0x01` force, `M_VIBRATE 0x06` buzz, `M_RIGID_ZONES 0x21`, `M_VIBRATE_ZONES 0x26`.
+
 
 ## Rules
 

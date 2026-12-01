@@ -21,9 +21,8 @@ echo "Building FH-DualSense v$VER ..."
 rm -rf "$WORK" "$DIST"
 
 uvx --from "pyinstaller>=6.11.1" \
-    --with customtkinter --with textual \
+    --with PySide6-Essentials --with textual \
     --with hidapi --with psutil --with dotenv \
-    --with pystray --with pillow \
     pyinstaller "$HERE/fhds.spec" \
     --distpath "$DIST" --workpath "$WORK" \
     --noconfirm --clean

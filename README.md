@@ -94,10 +94,7 @@ The launcher handles downloading the app, preparing the environment, and running
 
 > **Linux extras:** install `libhidapi` (`sudo apt install libhidapi-hidraw0` / `sudo pacman -S hidapi` / `sudo dnf install hidapi`) and the udev rule from `app/packaging/linux/70-dualsense.rules`. Then unplug/replug the controller once.
 >
-> **Wayland tray:** the minimize-to-tray icon needs the appindicator backend (X11 doesn't). Install these so the launcher can build PyGObject into its venv:
-> - Debian/Ubuntu: `sudo apt install build-essential pkg-config python3-dev libcairo2-dev libgirepository-2.0-dev libayatana-appindicator3-1 gir1.2-ayatanaappindicator3-0.1`
-> - Arch: `sudo pacman -S base-devel cairo gobject-introspection libayatana-appindicator`
-> - Fedora: `sudo dnf install gcc pkg-config python3-devel cairo-devel gobject-introspection-devel libayatana-appindicator-gtk3`
+> **GUI on Linux:** X11 needs `libxcb-cursor0` (`sudo apt install libxcb-cursor0`); Wayland works as is. On GNOME the minimize-to-tray icon needs the AppIndicator extension.
 
 ### 🎮 Playing with SISR (Xbox App / Windows Store users)
 
@@ -262,6 +259,8 @@ src/
 I have integrated DSX (DualSenseX) support. Due to DSX limitations, you might not get the exact 1:1 experience, but I have done my best. A lower-fidelity version of the adaptive trigger effects is fully supported.
 
 ![DSX Configuration](docs/img/dsxconfig.png)
+
+To use it: in DSX open **Settings → Networking → Mod system**, turn on incoming UDP and **Let mods control adaptive triggers**; in this app turn on **System → DSX integration**. The port is read from DSX automatically. If triggers don't react, the Logs tab says why (for example a DSX switch that is off).
 
 ---
 

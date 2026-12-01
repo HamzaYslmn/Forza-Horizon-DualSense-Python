@@ -2,18 +2,16 @@
 import logging
 import time
 
-from modules import dualsense, forzahorizon
+from modules import forzahorizon
+from modules.dualsense.adaptive_trigger import off
 from modules.forzahorizon import ProcessWatcher
+from modules.forzahorizon.effects import max_abs
 
 log = logging.getLogger("fhds")
 
 
-def _max_abs(t, prefix):
-    return max(abs(t[f"{prefix}_{wheel}"]) for wheel in ("fl", "fr", "rl", "rr"))
-
-
 def run(ds, listener, s, stop_event=None):
-    OFF = dualsense.adaptive_trigger.off()
+    OFF = off()
     controller = forzahorizon.Controller(s)
     prev = None
     last_pkt = time.monotonic()
@@ -44,7 +42,8 @@ def run(ds, listener, s, stop_event=None):
                 log.warning("No UDP packets yet - check Forza Horizon Data Out IP/port and Windows Firewall")
                 listener.lost = True
             if idle > 1.0 and prev != (OFF, OFF):
-                ds.set(OFF, OFF); prev = (OFF, OFF)
+                ds.set(OFF, OFF)
+                prev = (OFF, OFF)
             # Fallback exit: telemetry was flowing, then stopped for too long
             # (game killed via Task Manager, or psutil missed the process).
             if pkt_count > 0 and idle > s.telemetry_lost_exit_s:
@@ -74,7 +73,8 @@ def run(ds, listener, s, stop_event=None):
 
         if (left, right) != prev:
             try:
-                ds.set(left, right); prev = (left, right)
+                ds.set(left, right)
+                prev = (left, right)
             except Exception as e:
                 # MARK: HID write can fail on disconnect; reconnect logic will retry
                 log.debug("ds.set failed: %s", e)
@@ -82,7 +82,7 @@ def run(ds, listener, s, stop_event=None):
         if now - last_log >= 1.0:
             last_log = now
             tag = "RACE" if t["on"] else "MENU"
-            slip_r = _max_abs(t, "tire_slip_ratio")
-            slip_c = _max_abs(t, "tire_combined_slip")
+            slip_r = max_abs(t, "tire_slip_ratio")
+            slip_c = max_abs(t, "tire_combined_slip")
             log.debug("[%s] %6.1f km/h | gear %d | gas %3d R=%s | brake %3d L=%s | slip %.2f combined %.2f",
                       tag, t["speed"], t["gear"], t["accel"], right, t["brake"], left, slip_r, slip_c)

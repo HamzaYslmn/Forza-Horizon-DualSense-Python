@@ -119,9 +119,8 @@ jobs:
         shell: pwsh
         run: |
           uvx --from "pyinstaller>=6.11.1" `
-              --with customtkinter --with textual `
+              --with PySide6-Essentials --with textual `
               --with hidapi --with psutil --with dotenv `
-              --with pystray --with pillow `
               pyinstaller "$Env:GITHUB_WORKSPACE\packaging\windows\fhds.spec" `
               --distpath "$Env:GITHUB_WORKSPACE\packaging\windows\dist" `
               --workpath "$Env:GITHUB_WORKSPACE\packaging\windows\build" `
@@ -154,21 +153,12 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: sed -i "s/^version = .*/version = \"${TAG#v}\"/" src/pyproject.toml
 
-      # AppIndicator/GTK so the pystray tray works in the frozen build.
-      - name: Install system tray libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            gir1.2-ayatanaappindicator3-0.1 \
-            python3-gi gir1.2-gtk-3.0
-
       - name: Build FH-DualSense (ELF)
         run: |
           tag="${{ needs.prepare.outputs.tag }}"
           uvx --from "pyinstaller>=6.11.1" \
-              --with customtkinter --with textual \
+              --with PySide6-Essentials --with textual \
               --with hidapi --with psutil --with dotenv \
-              --with pystray --with pillow \
               pyinstaller "$GITHUB_WORKSPACE/packaging/linux/fhds.spec" \
               --distpath "$GITHUB_WORKSPACE/packaging/linux/dist" \
               --workpath "$GITHUB_WORKSPACE/packaging/linux/build" \

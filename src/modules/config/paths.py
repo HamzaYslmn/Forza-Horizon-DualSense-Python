@@ -27,7 +27,6 @@ else:
 
 # Read-only bundled assets (shipped inside the volume folder as its first-run seed).
 PYPROJECT = ROOT / "pyproject.toml"
-LANG = ROOT / "lang"
 ICON_ICO = ROOT / VOLUME_NAME / "icon.ico"
 ICON_PNG = ROOT / VOLUME_NAME / "icon.png"
 

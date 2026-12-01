@@ -5,14 +5,11 @@ description = "Forza Horizon DualSense adaptive triggers (Steam keeps rumble)."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "customtkinter>=5.2.2",
     "dotenv>=0.9.9",
     "hidapi>=0.15.0",
-    "pillow>=11.0.0",
     "psutil>=7.2.2",
-    "pystray>=0.19.5",
+    "PySide6-Essentials>=6.8",
     "textual>=8.2.5",
-    "PyGObject>=3.42.0; sys_platform == 'linux'",
 ]
 
 [tool.pyrefly]

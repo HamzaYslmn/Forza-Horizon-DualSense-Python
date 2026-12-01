@@ -1,162 +1,133 @@
-# -*- coding: utf-8 -*-
-"""Русский каталог перевода. Ключи — английские исходные строки."""
+"""Русский catalog. Keys are the English source strings; a missing key shows in English."""
+# ruff: noqa: E501  (translation data: one entry per line)
 
 NAME = "Русский"
 
 STRINGS = {
-    # --- верхняя панель / вкладки ---
-    "Controls": "Управление",
-    "Profiles": "Профили",
-    "Settings": "Настройки",
-    "System": "Система",
-    "Language": "Язык",
-    "Logs": "Логи",
-    "Quit": "Выход",
-    "♥ Sponsor": "♥ Поддержать",
-    "Changelog": "История изменений",
-    "connected": "подключён",
-    "waiting": "ожидание",
-    "active": "активен",
-    "(none)": "(нет)",
-    "Backend failed: {error}": "Не удалось запустить бэкенд: {error}",
-    "Profile: {name}": "Профиль: {name}",
-    "Active: {name}": "Активен: {name}",
-
-    # --- вкладка «Управление» (переключатели эффектов) ---
+    "L2 - Brake": "L2 - Тормоз",
     "Shift thump": "Толчок при переключении",
     "ABS rumble": "Вибрация ABS",
     "Static brake wall": "Фиксированный упор тормоза",
     "Brake stiffness": "Жёсткость тормоза",
     "Handbrake stiffness bonus": "Доп. жёсткость ручника",
+    "R2 - Throttle": "R2 - Газ",
     "Redline buzz": "Вибрация на отсечке",
     "Wheelspin buzz": "Вибрация при пробуксовке",
     "Idle buzz": "Вибрация на холостом ходу",
     "Throttle stiffness": "Жёсткость газа",
-
-    # --- вкладка «Настройки» — разделы ---
     "Pedal dead zones": "Мёртвые зоны педалей",
-    "Left trigger - Brake force": "Левый курок — усилие тормоза",
-    "Left trigger - Static wall (optional)": "Левый курок — фиксированный упор (необязательно)",
-    "Right trigger - Gas force": "Правый курок — усилие газа",
-    "ABS (anti-lock brake) rumble": "Вибрация ABS (антиблокировочной системы)",
-    "Redline (rev limiter) buzz": "Вибрация на отсечке (ограничителе оборотов)",
-    "Wheelspin buzz": "Вибрация при пробуксовке",
-    "Idle buzz": "Вибрация на холостом ходу",
-    "Gear shift thump": "Толчок при переключении передачи",
-
-    # --- вкладка «Настройки» — поля ---
     "Gas trigger dead zone": "Мёртвая зона курка газа",
     "Brake trigger dead zone": "Мёртвая зона курка тормоза",
+    "Left trigger - Brake force": "Левый курок — усилие тормоза",
     "Resting stiffness": "Жёсткость в покое",
     "Hard-press stiffness": "Жёсткость при полном нажатии",
     "Stiffness curve shape": "Форма кривой жёсткости",
     "Handbrake extra stiffness": "Доп. жёсткость ручника",
+    "Left trigger - Static wall (optional)": "Левый курок — фиксированный упор (необязательно)",
     "Wall position on the trigger": "Положение упора на курке",
     "Wall hardness": "Жёсткость упора",
+    "Right trigger - Gas force": "Правый курок — усилие газа",
+    "ABS (anti-lock brake) rumble": "Вибрация ABS (антиблокировочной системы)",
     "Only when braking harder than": "Только при торможении сильнее",
     "Only when faster than (km/h)": "Только на скорости выше (км/ч)",
     "Wheel slip sensitivity": "Чувствительность к проскальзыванию колёс",
     "Tire grip sensitivity": "Чувствительность к потере сцепления",
     "Rumble speed (Hz)": "Частота вибрации (Гц)",
     "Rumble strength": "Сила вибрации",
+    "Redline (rev limiter) buzz": "Вибрация на отсечке (ограничителе оборотов)",
     "Fire near redline at": "Срабатывать у отсечки при",
     "Buzz speed (Hz)": "Частота вибрации (Гц)",
     "Buzz strength": "Сила вибрации",
     "Buzz hold time (ms)": "Длительность вибрации (мс)",
     "Idle strength": "Сила на холостом ходу",
+    "Gear shift thump": "Толчок при переключении передачи",
     "Thump speed (Hz)": "Частота толчка (Гц)",
     "Thump strength": "Сила толчка",
     "Thump length (ms)": "Длительность толчка (мс)",
-
-    # --- вкладка «Настройки» — кнопки / подсказки ---
-    "Reset to defaults": "Сбросить по умолчанию",
-    "Click again to confirm reset": "Нажмите ещё раз для подтверждения сброса",
-    "In Forza HUD: host 127.0.0.1 (try ::1 if it fails).":
-        "В Forza HUD: host 127.0.0.1 (если не работает, попробуйте ::1).",
-    "Forward telemetry": "Пересылка телеметрии",
-    "Mirror every received packet to another app (e.g. SimHub) without taking the port from it.":
-        "Зеркалирует каждый полученный пакет в другое приложение (например, SimHub), не занимая порт.",
-    "Forward to": "Пересылать на",
-    "host:port targets, comma-separated. Default 127.0.0.1:5301.":
-        "Цели host:port через запятую. По умолчанию 127.0.0.1:5301.",
-    "UDP port {port} is in use. Close the other listener or change the port in the System tab.": (
-        "UDP-порт {port} уже занят. Закройте программу, которая его использует, "
-        "или измените порт на вкладке «Система»."
-    ),
-
-    # --- вкладка «Система» — разделы / поля ---
-    "Forza telemetry (applies on next launch)": "Forza-телеметрия (применится при следующем запуске)",
-    "Startup pulse": "Импульс при запуске",
-    "Reconnect": "Переподключение",
-    "Game detection": "Определение игры",
-    "UDP port": "UDP-порт",
-    "Startup buzz strength": "Сила вибрации при запуске",
-    "Auto-reconnect when controller drops": "Автопереподключение при отключении геймпада",
-    "Reconnect check interval (s)": "Интервал проверки подключения (с)",
-    "Auto-exit when the game closes": "Автовыход при закрытии игры",
-    "Game-watch check interval (s)": "Интервал проверки игры (с)",
-
-    # --- DSX ---
     "DSX": "DSX",
     "DSX integration": "Интеграция с DSX",
-    "Send triggers to DualSenseX over UDP. Takes effect immediately.":
-        "Отправлять триггеры в DualSenseX через UDP. Вступает в силу немедленно.",
-    "DSX connection": "Подключение DSX",
+    "Send triggers to DualSenseX over UDP. Takes effect immediately.": "Отправлять триггеры в DualSenseX через UDP. Вступает в силу немедленно.",
+    "Default 127.0.0.1. Must match the host in DSX.": "По умолчанию 127.0.0.1. Должен совпадать с хостом в DSX.",
     "Host": "Хост",
+    "Default 6969. Used only when DSX doesn't publish its own port.": "По умолчанию 6969. Используется, только если DSX не сообщает свой порт.",
     "Port": "Порт",
-    "Default 127.0.0.1. Match the host in DSX settings.":
-        "По умолчанию 127.0.0.1. Должно совпадать с хостом в настройках DSX.",
-    "Default 6969. Match the port in DSX settings.":
-        "По умолчанию 6969. Должно совпадать с портом в настройках DSX.",
-    "DSX is active - controller managed by DSX. Disable DSX to select a controller here.":
-        "DSX активен — геймпад управляется DSX. Отключите DSX, чтобы выбрать геймпад здесь.",
-    "DSX: active": "DSX: активен",
-    "DSX: off": "DSX: выкл",
-
-    # --- вкладка «Система» — блок геймпада ---
-    "Controller": "Геймпад",
-    "Lock to controller": "Привязать к геймпаду",
-    "Rescan": "Сканировать заново",
-    "Auto (first found)": "Авто (первый найденный)",
-    "attached now": "подключён сейчас",
-    "(no serial - not selectable)": "(нет серийного номера — нельзя выбрать)",
-
-    # --- вкладка «Система» — блок обновлений ---
-    "Updates": "Обновления",
-    "Check for updates at launch": "Проверять обновления при запуске",
-    "When off, ZUV will not prompt for updates on startup. Toggle on and restart the app to check for a new release.": (
-        "Если выключено, ZUV не будет предлагать обновления при запуске. "
-        "Включите и перезапустите приложение, чтобы проверить новую версию."
-    ),
-    "ZUV not found: this build is not running inside a ZUV bundle, so the update toggle has nothing to control. Run the bundled .zuv.py to manage updates.": (
-        "ZUV не найден: эта сборка запущена не внутри ZUV-пакета, "
-        "поэтому переключателю "
-        "обновлений нечем управлять. Запустите .zuv.py из поставки для управления обновлениями."
-    ),
-
-    # --- вкладка «Профили» ---
+    "Forza telemetry (applies on next launch)": "Forza-телеметрия (применится при следующем запуске)",
+    "Data Out IP Port": "Data Out IP Port",
+    "In Forza: Settings > HUD and Gameplay. Turn Data Out on, set Data Out IP Address to 127.0.0.1 (or ::1 if nothing arrives) and Data Out IP Port to this number.": "В Forza: Settings > HUD and Gameplay. Включите Data Out, задайте Data Out IP Address 127.0.0.1 (или ::1, если данные не приходят), а Data Out IP Port — это число.",
+    "Forward telemetry": "Пересылка телеметрии",
+    "Send a copy of every packet to other apps (e.g. SimHub), so they can read Forza at the same time.": "Отправляет копию каждого пакета другим приложениям (например, SimHub), чтобы они тоже могли читать данные Forza.",
+    "Forward to": "Пересылать на",
+    "host:port, separate several with commas. Default 127.0.0.1:5301.": "host:port, несколько — через запятую. По умолчанию 127.0.0.1:5301.",
+    "Startup buzz strength": "Сила вибрации при запуске",
+    "Startup pulse": "Импульс при запуске",
+    "Reconnect": "Переподключение",
+    "Auto-reconnect when controller drops": "Автопереподключение при отключении геймпада",
+    "Reconnect check interval (s)": "Интервал проверки подключения (с)",
+    "Game detection": "Определение игры",
+    "Auto-exit when the game closes": "Автовыход при закрытии игры",
+    "Game-watch check interval (s)": "Интервал проверки игры (с)",
+    "Sponsor": "Поддержать",
+    "Changelog": "История изменений",
+    "(none)": "(нет)",
+    "Profile": "Профиль",
+    "Saved profiles": "Сохранённые профили",
     "Load": "Загрузить",
     "Rename": "Переименовать",
     "Delete": "Удалить",
-    "Save": "Сохранить",
+    "Save current settings": "Сохранить текущие настройки",
     "New profile name": "Имя нового профиля",
+    "Save profile": "Сохранить профиль",
+    "The Default profile resets on every launch to pick up new features and tuning. System tab settings are preserved. Save a named profile to keep your own tuning.": "Профиль Default сбрасывается при каждом запуске, чтобы получать новые функции и настройки. Настройки вкладки «Система» сохраняются. Чтобы сохранить свою настройку, сохраните именованный профиль.",
     "File: {path}": "Файл: {path}",
-    "Note: the [b]Default[/] profile is reset to built-in values every time the app launches so new features and tuning come through. System settings (System tab) are preserved. To keep your own tuning across launches, save it as a named profile here.": (
-        "Примечание: профиль [b]Default[/] сбрасывается к встроенным значениям при каждом "
-        "запуске приложения, чтобы применялись новые функции и настройки. Системные настройки "
-        "(вкладка «Система») сохраняются. Чтобы сохранить свои настройки между запусками, "
-        "сохраните их здесь как отдельный профиль."
-    ),
-
-    # --- вкладка «Логи» ---
-    "level": "уровень",
+    "Share profile": "Поделиться профилем",
+    "Export the selected profile as a short code (copied to your clipboard), or paste a code below and import it.": "Экспортируйте выбранный профиль в короткий код (копируется в буфер обмена) или вставьте код ниже и импортируйте его.",
+    "Export & Copy": "Экспорт и копирование",
+    "Import": "Импорт",
+    "active": "активен",
+    "No profile selected.": "Профиль не выбран.",
+    "Export failed.": "Не удалось экспортировать.",
+    "Copied {name} to clipboard.": "{name} скопирован в буфер обмена.",
+    "Paste a code first.": "Сначала вставьте код.",
+    "Invalid share code.": "Неверный код.",
+    "Imported as {name}.": "Импортирован как {name}.",
+    "Reset to defaults": "Сбросить по умолчанию",
+    "Click again to confirm reset": "Нажмите ещё раз для подтверждения сброса",
+    "Controller": "Геймпад",
+    "Lock the app to a specific DualSense, or let it pick the first one.": "Привяжите приложение к конкретному DualSense или позвольте ему выбрать первый найденный.",
+    "Rescan": "Сканировать заново",
+    "DSX is active - controller managed by DSX. Disable DSX to select a controller here.": "DSX активен — геймпад управляется DSX. Отключите DSX, чтобы выбрать геймпад здесь.",
+    "Updates": "Обновления",
+    "ZUV not found: this build is not running inside a ZUV bundle, so the update toggle has nothing to control. Run the bundled .zuv.py to manage updates.": "ZUV не найден: эта сборка запущена не внутри ZUV-пакета, поэтому переключателю обновлений нечем управлять. Запустите .zuv.py из поставки для управления обновлениями.",
+    "Check for updates at launch": "Проверять обновления при запуске",
+    "When off, ZUV will not prompt for updates on startup. Toggle on and restart the app to check for a new release.": "Если выключено, ZUV не будет предлагать обновления при запуске. Включите и перезапустите приложение, чтобы проверить новую версию.",
+    "Auto (first found)": "Авто (первый найденный)",
+    "attached now": "подключён сейчас",
+    "(no serial - not selectable)": "(нет серийного номера — нельзя выбрать)",
+    "Available languages": "Доступные языки",
+    "Restart the app to apply the new language.": "Перезапустите приложение, чтобы применить новый язык.",
+    "Level": "Уровень",
     "pause": "пауза",
-    "resume": "продолжить",
     "clear": "очистить",
-
-    # --- вкладка «Язык» ---
-    "Pick a language, then restart the app to apply it.":
-        "Выберите язык, затем перезапустите приложение, чтобы применить его.",
-    "Restart the app to apply the new language.":
-        "Перезапустите приложение, чтобы применить новый язык.",
+    "resume": "продолжить",
+    "Controls": "Управление",
+    "Toggle individual trigger effects. Changes save instantly.": "Включайте и выключайте эффекты триггеров по отдельности. Изменения сохраняются сразу.",
+    "Profiles": "Профили",
+    "Save and switch named snapshots of your settings.": "Сохраняйте именованные наборы настроек и переключайтесь между ними.",
+    "All changes save instantly.": "Все изменения сохраняются сразу.",
+    "Settings": "Настройки",
+    "Controller, updates, and app-level options.": "Геймпад, обновления и общие настройки приложения.",
+    "System": "Система",
+    "Language": "Язык",
+    "Restart the app to apply your choice.": "Перезапустите приложение, чтобы применить выбор.",
+    "Live application output. Increase verbosity for debugging.": "Вывод приложения в реальном времени. Для отладки повысьте уровень подробности.",
+    "Logs": "Логи",
+    "UDP port {port} is in use. Close the other listener or change the port in the System tab.": "UDP-порт {port} уже занят. Закройте программу, которая его использует, или измените порт на вкладке «Система».",
+    "Backend failed: {error}": "Не удалось запустить бэкенд: {error}",
+    "DSX: active": "DSX: активен",
+    "DSX: off": "DSX: выкл",
+    "connected": "подключён",
+    "latched": "удерживается",
+    "waiting": "ожидание",
+    "Quit": "Выход",
+    "Lock to controller": "Привязать к геймпаду",
 }

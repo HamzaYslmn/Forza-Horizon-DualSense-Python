@@ -167,11 +167,11 @@ PREVIEW_HOLD_S = 3.0
 
 def _preview():
     try:
-        from .main import DualSense
+        from .device import DualSense
     except ImportError:
         import os, sys
         sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-        from modules.dualsense.main import DualSense
+        from modules.dualsense.device import DualSense
     ds = DualSense(enable_startup_pulse=False)
     ds.open()
     print("Waiting for DualSense...")
