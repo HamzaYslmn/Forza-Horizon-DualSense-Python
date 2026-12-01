@@ -1,7 +1,7 @@
 @echo off
 REM FH DualSense - Windows launcher (zuv).
 REM Bundle lives in app/. Auto-downloads from GitHub Releases if missing.
-REM Set PRERELEASE=true to track rolling test builds (v999.0.0 tag).
+REM Set PRERELEASE=true to follow prereleases (rolling v999.0.0 release) instead of stable releases.
 setlocal EnableDelayedExpansion
 
 set "PRERELEASE=false"
@@ -13,11 +13,10 @@ set "REPO=HamzaYslmn/Forza-Horizon-DualSense-Python"
 
 if /i "%PRERELEASE%"=="true" (
     set "URL=https://github.com/%REPO%/releases/download/v999.0.0/fhds.zuv.py"
-    set "FLAGS=--prerelease"
 ) else (
     set "URL=https://github.com/%REPO%/releases/latest/download/fhds.zuv.py"
-    set "FLAGS="
 )
+set "FLAGS="
 
 REM Args starting with -- forward to bundle; rest = Steam wrapper game cmd.
 set "GAME="

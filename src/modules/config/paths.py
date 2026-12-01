@@ -10,6 +10,7 @@ work across three execution modes:
 Writable user data (DATA) lives next to the EXE when frozen so settings
 persist across launches; in dev/zuv it sits under ROOT.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -29,3 +30,6 @@ PYPROJECT = ROOT / "pyproject.toml"
 LANG = ROOT / "lang"
 ICON_ICO = ROOT / "data" / "icon.ico"
 ICON_PNG = ROOT / "data" / "icon.png"
+
+# zuv bundle settings file (.zuv/fhds.json), passed by zuv >= 0.6.1. None when not running from the bundle.
+ZUV_SETTINGS = Path(os.environ["ZUV_SETTINGS"]) if os.environ.get("ZUV_SETTINGS") else None

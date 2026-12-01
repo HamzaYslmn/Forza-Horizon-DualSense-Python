@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FH DualSense - Linux/macOS launcher (zuv).
 # Bundle lives in app/. Auto-downloads from GitHub Releases if missing.
-# Set PRERELEASE=true to track rolling test builds (v999.0.0 tag).
+# Set PRERELEASE=true to follow prereleases (rolling v999.0.0 release) instead of stable releases.
 set -e
 
 PRERELEASE=false
@@ -13,11 +13,10 @@ REPO="HamzaYslmn/Forza-Horizon-DualSense-Python"
 
 if [ "$PRERELEASE" = "true" ]; then
     URL="https://github.com/$REPO/releases/download/v999.0.0/fhds.zuv.py"
-    FLAGS=(--prerelease)
 else
     URL="https://github.com/$REPO/releases/latest/download/fhds.zuv.py"
-    FLAGS=()
 fi
+FLAGS=()
 
 # Args starting with -- forward to bundle; rest = Steam wrapper game cmd.
 GAME=()

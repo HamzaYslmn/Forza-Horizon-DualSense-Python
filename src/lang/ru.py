@@ -128,9 +128,9 @@ STRINGS = {
         "Если выключено, ZUV не будет предлагать обновления при запуске. "
         "Включите и перезапустите приложение, чтобы проверить новую версию."
     ),
-    "ZUV not found: this build is not running inside a ZUV bundle (ZUV_CACHE_ROOT env var is missing), so the update toggle has nothing to control. Run the bundled .zuv.py to manage updates.": (
-        "ZUV не найден: эта сборка запущена не внутри ZUV-пакета "
-        "(переменная окружения ZUV_CACHE_ROOT отсутствует), поэтому переключателю "
+    "ZUV not found: this build is not running inside a ZUV bundle, so the update toggle has nothing to control. Run the bundled .zuv.py to manage updates.": (
+        "ZUV не найден: эта сборка запущена не внутри ZUV-пакета, "
+        "поэтому переключателю "
         "обновлений нечем управлять. Запустите .zuv.py из поставки для управления обновлениями."
     ),
 

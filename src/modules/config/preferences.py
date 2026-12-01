@@ -16,8 +16,6 @@ save(s) always writes into the currently active profile.
 import json
 import logging
 import re
-from pathlib import Path
-
 from . import paths
 
 log = logging.getLogger("fhds")
@@ -26,6 +24,19 @@ _DATA = paths.DATA
 PATH = _DATA / "user_preferences.json"
 PYPROJECT = paths.PYPROJECT
 DEFAULT_PROFILE_NAME = "Default"
+
+
+def apply_update_check(enabled: bool) -> None:
+    """Mirror check_for_updates into the zuv bundle's settings: auto_update null = ask, false = never check.
+    Takes effect on the next launch; no-op outside the bundle."""
+    if paths.ZUV_SETTINGS is None:
+        return
+    try:
+        zuv = json.loads(paths.ZUV_SETTINGS.read_text(encoding="utf-8"))
+        zuv["auto_update"] = None if enabled else False
+        paths.ZUV_SETTINGS.write_text(json.dumps(zuv, indent=2) + "\n", encoding="utf-8")
+    except (OSError, ValueError) as e:
+        log.warning("Could not update %s: %s", paths.ZUV_SETTINGS, e)
 
 # System fields — shared across profiles and preserved across launches.
 # Everything else lives in the active profile and is wiped from Default each launch.

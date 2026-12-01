@@ -32,7 +32,8 @@ no-matching-overload = false
 
 [tool.zuv]
 entry = "main.py"
-volume = "data"
+data = "data"                                     # user_preferences.json etc. survive updates
+update = "HamzaYslmn/Forza-Horizon-DualSense-Python"  # self-update from the latest GitHub release
 
 [tool.ruff]
 line-length = 120

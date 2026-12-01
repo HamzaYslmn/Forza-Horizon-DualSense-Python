@@ -1,13 +1,11 @@
 """System tab: extends SettingsTab with controller selection + update toggle."""
 import logging
-import os
 import threading
-from pathlib import Path
 
 import customtkinter as ctk
 
 from lang import t
-from modules.config import preferences
+from modules.config import paths, preferences
 from modules.dualsense.main import _enumerate_dualsenses, _is_bluetooth, identify_pulse
 
 from . import theme as T
@@ -16,26 +14,6 @@ from .settings_tab import SYSTEM_SECTIONS, SettingsTab
 
 log = logging.getLogger("fhds")
 
-SENTINEL = ".zuv-update-disabled"
-
-
-def sentinel_path() -> Path | None:
-    root = os.environ.get("ZUV_CACHE_ROOT")
-    return Path(root) / SENTINEL if root else None
-
-
-def apply_sentinel(enabled: bool) -> None:
-    path = sentinel_path()
-    if path is None:
-        return
-    try:
-        if enabled:
-            path.unlink(missing_ok=True)
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.touch(exist_ok=True)
-    except OSError as e:
-        log.warning("Could not update %s: %s", SENTINEL, e)
 
 
 class SystemTab(SettingsTab):
@@ -54,8 +32,8 @@ class SystemTab(SettingsTab):
         self._dsx_note: "W.Hint | None" = None
         self._updates_card: "W.Card | None" = None
         super().__init__(parent, app)
-        if sentinel_path() is not None:
-            apply_sentinel(self.settings.check_for_updates)
+        if paths.ZUV_SETTINGS is not None:
+            preferences.apply_update_check(self.settings.check_for_updates)
         threading.Thread(target=self._enumerate_async, daemon=True).start()
 
     def _build(self):
@@ -117,12 +95,12 @@ class SystemTab(SettingsTab):
         card.pack(fill="x", pady=(0, T.PAD_MD))
         W.H2(card, t("Updates")).pack(anchor="w", padx=T.PAD_MD,
                                       pady=(T.PAD_MD, T.PAD_SM))
-        if sentinel_path() is None:
+        if paths.ZUV_SETTINGS is None:
             W.Danger(
                 card,
-                t("ZUV not found: this build is not running inside a ZUV bundle "
-                  "(ZUV_CACHE_ROOT env var is missing), so the update toggle has "
-                  "nothing to control. Run the bundled .zuv.py to manage updates."),
+                t("ZUV not found: this build is not running inside a ZUV bundle, "
+                  "so the update toggle has nothing to control. "
+                  "Run the bundled .zuv.py to manage updates."),
                 wrap=self.app.px(640),
             ).pack(fill="x", padx=T.PAD_MD, pady=(0, T.PAD_MD))
             return
@@ -240,7 +218,7 @@ class SystemTab(SettingsTab):
             self.settings.check_for_updates = value
             preferences.save(self.settings)
             log.info("check_for_updates = %s", value)
-        apply_sentinel(value)
+        preferences.apply_update_check(value)
 
     def _refresh_widgets(self):
         super()._refresh_widgets()

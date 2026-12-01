@@ -1,6 +1,5 @@
 import argparse
 import logging
-import os
 import sys
 import traceback
 from datetime import datetime
@@ -32,8 +31,7 @@ def _excepthook(exc_type, exc, tb):
 
 
 def _log_zuv_status() -> None:
-    found = os.environ.get("IS_ZUV", "").lower() == "true"
-    print(f"ZUV: {'detected' if found else 'not detected'}", file=sys.stderr, flush=True)
+    print(f"ZUV: {'detected' if paths.ZUV_SETTINGS else 'not detected'}", file=sys.stderr, flush=True)
 
 
 def run(s: Settings) -> None:
@@ -77,6 +75,7 @@ if __name__ == "__main__":
     p.add_argument("--headless", action="store_true", help="Disable UI, use console logs")
     p.add_argument("--gui", action="store_true", help="Use the CustomTkinter GUI instead of the TUI")
     p.add_argument("--tui", action="store_true", help="Force the Textual TUI (overrides UI env var)")
+    p.add_argument("--prerelease", action="store_true", help=argparse.SUPPRESS)  # passed by zuv 0.5 bundles
     args = p.parse_args()
 
     settings = Settings()

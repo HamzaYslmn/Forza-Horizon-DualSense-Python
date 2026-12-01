@@ -77,10 +77,18 @@ jobs:
       - uses: astral-sh/setup-uv@v5
 
       - name: Build zuv bundle
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |
           mkdir -p release
-          uvx zuv build src -o release/fhds.zuv.py \
-            --update-repo HamzaYslmn/Forza-Horizon-DualSense-Python
+          # Stable bundles update from releases/latest ([tool.zuv] update in src/pyproject.toml);
+          # prerelease bundles from the rolling v999.0.0 prerelease (uploaded in the release job).
+          update=()
+          if [ "$PRERELEASE" = "true" ]; then
+            update=(--update "https://github.com/$GITHUB_REPOSITORY/releases/download/v999.0.0/fhds.zuv.py")
+          fi
+          uvx --from "zuv~=0.6.1" zuv src -o release/fhds.zuv.py "${update[@]}"
           cp win_start.bat linux_start.sh release/
 
       - uses: actions/upload-artifact@v4
@@ -196,8 +204,23 @@ jobs:
             ---
             > **Heads up**
             > - The bundle self-updates each run from this release. Keep `fhds.zuv.py` next to your launcher script.
-            > - Settings live in `data/user_preferences.json` next to the launcher and survive updates.
+            > - Settings live in `app/.zuv/fhds/data/user_preferences.json` and survive updates.
             > - Linux: launcher offers to install `70-dualsense.rules` to `/etc/udev/rules.d/` once.
-            > - Prerelease channel: run `uv run fhds.zuv.py --prerelease` to track rolling test builds.
+            > - Updates: the app asks before installing one. Turn the check off in the System tab, or set `ZUV_AUTO_UPDATE=1` (install without asking) / `0` (never check).
+            > - Prerelease channel: set `PRERELEASE=true` in the launcher. Prerelease bundles follow the newest prerelease (rolling `v999.0.0`), not the stable release.
           files: release/*
+
+      # Rolling prerelease channel: launchers with PRERELEASE=true download from here,
+      # and prerelease bundles check it for updates.
+      - name: Update the rolling v999.0.0 prerelease
+        if: needs.prepare.outputs.prerelease == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          gh release view v999.0.0 >/dev/null 2>&1 || gh release create v999.0.0 --prerelease --latest=false \
+            --title "🧪 Rolling prerelease" --notes "Newest prerelease bundle. See the numbered prerelease for its notes."
+          gh release edit v999.0.0 --notes "Newest prerelease bundle: $TAG."
+          gh release upload v999.0.0 release/fhds.zuv.py release/win_start.bat release/linux_start.sh --clobber
 
