@@ -272,11 +272,11 @@ To use it: in DSX open **Settings → Networking → Mod system**, turn on incom
 
 ## 🎧 Haptics
 
-Feel the engine in your hands: the app sends the game's sound to the DualSense's haptic actuators while you race, over USB or Bluetooth. Turn it on in **Controls → Haptics**; the strength is in **Settings**.
+Feel the game's sound in your hands while you race, over USB or Bluetooth. Turn it on in **Controls → Haptics**; set the strength (up to 500%) in **Settings**.
 
-- Your speaker volume doesn't matter: the game sound is captured at full level (100% strength by default, adjustable).
-- Turn **off in-game vibration** to feel it all the time. With it on, Forza's vibration wins and haptics fill the gaps.
-- It plays whatever your speakers play during a race, music and voice chat included. On Linux it needs PulseAudio or PipeWire (over USB: the controller's 'Analog Surround 4.0' profile).
+- Your speaker volume doesn't matter: 100% is the game's full sound.
+- When Forza vibrates, you feel Forza instead: the controller plays one at a time.
+- Everything your speakers play during a race comes through, music and voice chat too. Linux needs PulseAudio or PipeWire (over USB: the controller's 'Analog Surround 4.0' profile). macOS can't capture game sound.
 
 ---
 

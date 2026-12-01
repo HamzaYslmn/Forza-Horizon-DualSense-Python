@@ -199,9 +199,9 @@ class TriggerEffects:
         if pulse:
             return pulse
 
-        # 3. Firmware end wall - hard wall near 100% travel (latched via hysteresis)
-        self._l2_in_wall = _wall_state(brake, self._l2_in_wall,
-                                       s.brake_wall_engage_at, s.brake_wall_release_at)
+        # 3. Firmware end wall - hard wall near 100% travel (latched via hysteresis); part of the shift thump
+        self._l2_in_wall = s.enable_gear_shift_brake and _wall_state(brake, self._l2_in_wall,
+                                                                     s.brake_wall_engage_at, s.brake_wall_release_at)
         if self._l2_in_wall:
             return self.wall
 
@@ -236,9 +236,9 @@ class TriggerEffects:
         if spin is not None:
             return spin
 
-        # 5. Firmware end wall - hard wall near 100% travel (latched via hysteresis)
-        self._r2_in_wall = _wall_state(accel, self._r2_in_wall,
-                                       s.throttle_wall_engage_at, s.throttle_wall_release_at)
+        # 5. Firmware end wall - hard wall near 100% travel (latched via hysteresis); part of the shift thump
+        self._r2_in_wall = s.enable_gear_shift and _wall_state(accel, self._r2_in_wall,
+                                                               s.throttle_wall_engage_at, s.throttle_wall_release_at)
         if self._r2_in_wall:
             return self.wall
 

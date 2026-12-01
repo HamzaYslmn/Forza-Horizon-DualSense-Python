@@ -43,7 +43,7 @@ def published_port():
 
 
 class DSXClient:
-    is_dsx = True  # the loop checks this instead of the class name
+    is_dsx = True
 
     def __init__(self, host="127.0.0.1", port=6969, startup_pulse_force=180, enable_startup_pulse=True):
         dsx_port = published_port()

@@ -33,7 +33,6 @@ class Session:
         self.on_exit = on_exit
         self.ds = None
         self.error = ""  # shown by status() until the next start/restart
-        self.haptics = None  # dualsense.haptics.Haptics while it runs
         self._listener = None
         self._thread = None
         self._stop = threading.Event()
@@ -56,30 +55,9 @@ class Session:
             return
         log.info("In game: HUD & Gameplay -> Data Out: ON, IP %s, Port %d", s.udp_host, s.udp_port)
         self._start_loop()
-        self._sync_haptics()
-
-    def _sync_haptics(self):
-        """Run the haptics stream when it's switched on and the app drives the controller itself (not DSX)."""
-        want = self.settings.enable_haptics and self.ds is not None and not getattr(self.ds, "is_dsx", False)
-        if want and self.haptics is None:
-            from modules.dualsense.haptics import Haptics  # loads soundcard/numpy only when used
-            self.haptics = Haptics(self.settings, self.ds)
-            self.haptics.start()
-        elif not want and self.haptics is not None:
-            self.haptics.stop()
-            self.haptics = None
-        if self.settings.enable_haptics and getattr(self.ds, "is_dsx", False):
-            log.info("Haptics are off in DSX mode: DSX owns the controller")
-
-    def _feed_haptics(self, t):
-        if self.haptics:
-            self.haptics.update(t)
 
     def _stop_backend(self):
-        """Stop haptics (they write to the controller), the loop, and the controller; the UDP port stays."""
-        if self.haptics:
-            self.haptics.stop()
-            self.haptics = None
+        """Stop the loop (and with it haptics), then the controller; the UDP port stays."""
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=2.0)
@@ -110,13 +88,12 @@ class Session:
             if not self.settings.use_dsx:
                 log.info("HID mode: writing direct to DualSense")
             self._start_loop()
-            self._sync_haptics()
         threading.Thread(target=swap, daemon=True).start()
 
     def _start_loop(self):
         def run():
             try:
-                loop.run(self.ds, self._listener, self.settings, self._stop, self._feed_haptics)
+                loop.run(self.ds, self._listener, self.settings, self._stop)
             except Exception:
                 log.exception("Telemetry loop crashed")
             if not self._stop.is_set():  # ended by itself: the game closed
@@ -137,8 +114,6 @@ class Session:
             self.restart_backend()
         elif attr == "language":
             set_language(value)
-        elif attr == "enable_haptics":
-            self._sync_haptics()
         elif attr == "check_for_updates":
             preferences.apply_update_check(value)  # zuv reads it on the next start
         elif ds and attr == "enable_reconnect":
@@ -167,18 +142,15 @@ class Session:
         ds = self.ds
         if self.error:
             return "red", self.error
+        level = getattr(ds, "battery", None)  # e.g. " · 65%" with a bolt while charging; empty until reported
+        battery = f" · {level[0]}%{'⚡' if level[1] else ''}" if level else ""
         if self.settings.use_dsx:
-            return ("blue", t("DSX: active") + self._battery()) if ds and ds.connected else ("red", t("DSX: off"))
+            return ("blue", t("DSX: active") + battery) if ds and ds.connected else ("red", t("DSX: off"))
         if ds and getattr(ds, "persistent", False):
-            return "green", f"{t('connected')} - {t('latched')}" + self._battery()
+            return "green", f"{t('connected')} - {t('latched')}" + battery
         if ds and ds.connected:
-            return "green", t("connected") + self._battery()
+            return "green", t("connected") + battery
         return "red", t("waiting")
-
-    def _battery(self):
-        """Battery suffix for the status, e.g. " · 65%" with a bolt while charging; empty until reported."""
-        level = getattr(self.ds, "battery", None)
-        return f" · {level[0]}%{'⚡' if level[1] else ''}" if level else ""
 
     def haptic(self, on):
         """Short buzz on both triggers so a switch can be felt: stronger for on."""

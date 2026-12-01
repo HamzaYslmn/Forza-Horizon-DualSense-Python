@@ -143,6 +143,7 @@ class DualSense:
     latest frame, and watches the input stream to notice drops."""
 
     INPUT_IDLE_TIMEOUT_S = 3.0  # DualSense streams input at hundreds of Hz; silence this long = gone
+    is_dsx = False
 
     def __init__(self, startup_pulse_force=180, enable_startup_pulse=True, reconnect_interval_s=5.0,
                  enable_reconnect=False, controller_lock_serial=""):
@@ -286,9 +287,10 @@ class DualSense:
                     log.warning("DualSense open failed (%s) - another app (Steam Input, SISR, reWASD) "
                                 "may hold it exclusively.", e)
             return False
-        self.lay = BT if is_bluetooth(info) else USB  # before dev: send_haptics checks dev, then trusts lay
-        self.dev = dev
-        self.dev_serial = info.get("serial_number") or ""
+        with self._write_lock:  # send_haptics reads dev and lay together
+            self.lay = BT if is_bluetooth(info) else USB
+            self.dev = dev
+            self.dev_serial = info.get("serial_number") or ""
         self._open_hinted = self._waiting_hinted = False
         self._ever_connected = True
         self._last_input_at = time.monotonic()

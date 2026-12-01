@@ -25,8 +25,7 @@ TRIGGER_CONTROLS = [
 CONTROL_SECTIONS = [
     ("Haptics", [
         ("enable_haptics", "Engine sound on the controller", None, None,
-         "Plays the game's sound on the controller's haptics while racing, so you feel the engine. Turn off "
-         "in-game vibration to feel it all the time; with it on, Forza's vibration wins and haptics fill the gaps."),
+         "Feel the game's sound through the controller while racing. When Forza vibrates, you feel Forza instead."),
     ]),
 ]
 
@@ -72,8 +71,8 @@ SETTING_SECTIONS = [
         ("gear_shift_duration_ms", "Thump length (ms)", 0.0, 2000.0, ""),
     ]),
     ("Haptics", [
-        ("haptics_engine_gain", "Engine sound strength (%)", 0, 300,
-         "100% is the game sound as if your speakers were at full volume, whatever your volume is."),
+        ("haptics_engine_gain", "Engine sound strength (%)", 0, 500,
+         "100% is the game's full sound, whatever your volume."),
     ]),
 ]
 

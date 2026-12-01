@@ -23,6 +23,11 @@ class _LogHandler(logging.Handler):
         super().__init__()
         self.app = app
 
+    def handle(self, record):
+        # Without the handler lock: emit waits for the UI thread, which may be logging itself (deadlock).
+        if self.filter(record):
+            self.emit(record)
+
     def emit(self, record):
         if self.app.tearing_down:  # call_from_thread on a stopped app raises
             return

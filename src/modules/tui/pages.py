@@ -28,32 +28,8 @@ def _parse(raw, current):
     return float(raw) if isinstance(current, float) else raw
 
 
-class ControlsTab(VerticalScroll):
-    def compose(self) -> ComposeResult:
-        with Horizontal(classes="grid"):
-            for title, toggles in TRIGGER_CONTROLS:
-                with Vertical(classes="column"):
-                    yield Label(t(title), classes="section")
-                    for attr, label in toggles:
-                        with Horizontal(classes="row"):
-                            yield Switch(value=getattr(self.app.settings, attr), id=attr)
-                            yield Label(t(label))
-        for section, fields in CONTROL_SECTIONS:
-            yield Label(t(section), classes="section")
-            for attr, label, _lo, _hi, hint in fields:
-                with Horizontal(classes="row"):
-                    yield Switch(value=getattr(self.app.settings, attr), id=attr)
-                    yield Label(t(label))
-                yield Label(t(hint), classes="hint")
-
-    def on_switch_changed(self, event: Switch.Changed):
-        if not self.app.loading:
-            self.app.session.set(event.switch.id, event.value)
-            self.app.session.haptic(event.value)
-
-
 class SettingsTab(VerticalScroll):
-    """Sections of switches, sliders and boxes; the System tab is the same with other sections."""
+    """Sections of switches, sliders and boxes; the System and Controls tabs are the same with other sections."""
     SECTIONS = SETTING_SECTIONS
 
     def compose(self) -> ComposeResult:
@@ -133,6 +109,27 @@ class SettingsTab(VerticalScroll):
         preferences.reset(self.app.settings)
         self.app.reload_widgets()
         log.info("Settings reset to defaults.")
+
+
+class ControlsTab(SettingsTab):
+    SECTIONS = CONTROL_SECTIONS
+    BUZZ = {attr for _title, toggles in TRIGGER_CONTROLS for attr, _label in toggles}
+
+    def compose(self) -> ComposeResult:
+        with Horizontal(classes="grid"):
+            for title, toggles in TRIGGER_CONTROLS:
+                with Vertical(classes="column"):
+                    yield Label(t(title), classes="section")
+                    for attr, label in toggles:
+                        with Horizontal(classes="row"):
+                            yield Switch(value=getattr(self.app.settings, attr), id=attr)
+                            yield Label(t(label))
+        yield from super().compose()
+
+    def on_switch_changed(self, event: Switch.Changed):
+        super().on_switch_changed(event)
+        if not self.app.loading and event.switch.id in self.BUZZ:
+            self.app.session.haptic(event.value)
 
 
 class SystemTab(SettingsTab):
