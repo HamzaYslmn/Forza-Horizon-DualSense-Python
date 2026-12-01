@@ -29,7 +29,7 @@ In game: Settings -> HUD and Gameplay -> Data Out ON, IP `127.0.0.1`, port `5300
 | push with `prerelease` in the commit subject, or the Run workflow button | prerelease at the next patch (latest `v1.6.2` -> `v1.6.3`), also uploaded to the rolling `v999.0.0` prerelease |
 | push to `main` with `release vX.Y.Z` in the subject, or a `vX.Y.Z` tag | stable `vX.Y.Z` |
 
-Bump `version` in `src/pyproject.toml` first. Stable bundles update from `releases/latest`, prerelease bundles
+The workflow sets `version` in `src/pyproject.toml` from the tag. Stable bundles update from `releases/latest`, prerelease bundles
 from `v999.0.0`. Launchers download from the same place (`PRERELEASE=true` for the prerelease channel).
 
 ## Bundle layout (zuv 0.6)
