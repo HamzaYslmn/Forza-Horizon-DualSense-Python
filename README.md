@@ -218,7 +218,7 @@ cmd /c "start /MIN /D C:\Your\Path\To\Forza-Horizon-DualSense-Python\src uv run 
 
 Every effect (brake force, ABS buzz, gear thump, rev limiter, etc.) can be tweaked or turned off from the **Settings page in the app** — no file editing needed. Changes apply on next launch.
 
-> ⚠️ The rev limiter fires based on `rpm / max_rpm`, not a fixed RPM. Different cars hit redline at different ratios, so it may need per-car tweaking.
+> The redline is learned per car (where Forza cuts power at full throttle), so the redline buzz and the shift lights need no per-car tweaking.
 
 ---
 
@@ -280,9 +280,24 @@ Feel the game's sound in your hands while you race, over USB or Bluetooth. Turn 
 
 ---
 
+## 💡 Lights
+
+In **Controls → Lights**:
+
+- **Shift lights**: the lightbar turns from green to red as the revs climb, the player LEDs fill up like a rev bar, and both blink at the rev limiter. The app learns each car's real limiter (where Forza cuts power at full throttle), so the redline buzz fires at the right rpm too.
+- **ABS light**: the mic LED lights up while ABS works.
+
+Brightness is in **Settings → Lights**. In DSX mode DSX keeps the lights.
+
+---
+
 ## 🙏 Credits
 
 Built by **[HamzaYslmn](https://github.com/HamzaYslmn)**.
+
+### 🤝 [Contributors](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
+
+- **[TiansuoLi](https://github.com/TiansuoLi)** — shift lights, ABS light and redline detection ([#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87)). Thank you!
 
 ### 💛 Sponsors
 

@@ -3,7 +3,12 @@
   TriggerAnimations - every effect (ABS, gear shift, rev limiter, resistance...), with the timing state of
                       effects that span frames.
   TriggerEffects    - picks the effect each trigger plays this tick (see L2() / R2() for the priority order).
+  Redline           - where this car's rev limiter really is. rev_limit_ratio of it is the shift point, where
+                      the redline buzz fires and the shift lights blink.
 """
+import colorsys
+import math
+import statistics
 import time
 
 from modules.dualsense.adaptive_trigger import (
@@ -59,6 +64,60 @@ def build_brake_walls(static_at, force, wall_zones):
     return rigid_zones(zones)
 
 
+class Redline:
+    """The rpm where Forza's limiter cuts power: 0 W with the throttle held, in a settled forward gear, between 80%
+    of max_rpm (a traction-control cut sits lower) and max_rpm. Per car and tune, the median of the last 9 hits once
+    there are 3, so one odd reading can't move it; until then estimated from max_rpm (PR #87's measure)."""
+
+    def __init__(self):
+        self._car = self._gear = None
+        self._gear_at = self._hit_at = 0.0
+        self.hits = []
+
+    def update(self, t, now):
+        car = (t["car_ordinal"], t["car_performance_index"])
+        if car != self._car:
+            self._car, self.hits = car, []
+        if t["gear"] != self._gear:
+            self._gear, self._gear_at = t["gear"], now
+        top = t["max_rpm"]
+        if (t["power"] <= 0 and t["accel"] >= 160 and 1 <= t["gear"] <= 10 and now - self._gear_at > 0.5
+                and top * 0.8 < t["rpm"] <= top and now - self._hit_at > 1):  # 1/s: one long hold is one hit
+            self._hit_at = now
+            self.hits = self.hits[-8:] + [t["rpm"]]
+        if len(self.hits) >= 3:
+            return statistics.median(self.hits)
+        return top * max(0.80, min(0.98, 0.85 + (top - 5000) * 0.122 / 5500))  # 5000 rpm -> 85%, 10500 -> 97.2%
+
+
+SWEEP_FROM = 0.6  # share of the idle..shift point span where the color sweep and the rev bar start
+IDLE_RGB = (0.0, 0.3, 1.0)  # not racing: calm blue
+
+
+def shift_lights(t, now, brightness):
+    """report()'s (r, g, b, player LEDs, their dimming 0-2). The lightbar sweeps green -> yellow -> red up to the
+    shift point while the player LEDs fill left to right like a rev bar; past it both blink at 5 Hz."""
+    span = t.get("shift_rpm", 0) - t["idle_rpm"]
+    if not t["on"] or t["rpm"] <= 0 or span <= 0:
+        rgb, leds = IDLE_RGB, 0
+    else:
+        x = ((t["rpm"] - t["idle_rpm"]) / span - SWEEP_FROM) / (1 - SWEEP_FROM)
+        x = int(min(1.0, max(0.0, x)) * 16) / 16  # 16 steps: a new report only when the light visibly changes
+        if x < 1:
+            rgb, leds = colorsys.hsv_to_rgb((1 - x) / 3, 1, 1), 0b11111 << (5 - math.ceil(x * 5)) & 0b11111
+        else:
+            rgb, leds = ((1, 0, 0), 0b11111) if int(now * 10) % 2 else ((0, 0, 0), 0)
+    k = brightness / 100
+    return *(round(c * 255 * k) for c in rgb), leds if k else 0, 0 if k > 2 / 3 else 1 if k > 1 / 3 else 2
+
+
+def abs_active(t, s):
+    """Brake held at speed with a wheel locking: what ABS rumble and the ABS light show."""
+    return (t["brake"] >= max(1, s.abs_brake_threshold) and t["speed"] >= s.abs_min_speed_kmh
+            and (max_abs(t, "tire_slip_ratio") >= s.abs_slip_ratio_threshold
+                 or max_abs(t, "tire_combined_slip") >= s.abs_combined_slip_threshold))
+
+
 # --- Animations -----------------------------------------------------------
 
 class TriggerAnimations:
@@ -93,9 +152,7 @@ class TriggerAnimations:
         if handbrake_full_throttle:
             return vibrate(s.rev_limit_freq, s.rev_limit_amp)
         if t["accel"] >= s.accel_deadzone:
-            max_rpm = t["max_rpm"]
-            rpm_r = t["rpm"] / max_rpm if max_rpm > 0 else 0.0
-            if rpm_r > s.rev_limit_ratio:
+            if 0 < t["shift_rpm"] <= t["rpm"]:
                 self._rev_until = now + s.rev_limit_hold_ms / 1000.0
         if now < self._rev_until:
             return vibrate(s.rev_limit_freq, s.rev_limit_amp)
@@ -139,14 +196,7 @@ class TriggerAnimations:
         return vibrate(130, amp)                             # tarmac: sharp squeal
 
     def abs_pulse(self, t, s):
-        if not s.enable_abs:
-            return None
-        if t["brake"] < max(1, s.abs_brake_threshold) or t["speed"] < s.abs_min_speed_kmh:
-            return None
-        if (max_abs(t, "tire_slip_ratio") < s.abs_slip_ratio_threshold
-                and max_abs(t, "tire_combined_slip") < s.abs_combined_slip_threshold):
-            return None
-        return vibrate(s.abs_freq, s.abs_amp)
+        return vibrate(s.abs_freq, s.abs_amp) if s.enable_abs and abs_active(t, s) else None
 
     def brake_resistance(self, t, s):
         handbrake = s.enable_handbrake_bonus and t["handbrake"]
@@ -173,6 +223,7 @@ class TriggerEffects:
 
     def __init__(self, settings):
         self.anim = TriggerAnimations()
+        self.redline = Redline()
         self.wall = build_wall(settings.wall_zones)
         self._l2_in_wall = False
         self._r2_in_wall = False
@@ -181,6 +232,7 @@ class TriggerEffects:
         if not t["on"]:
             return off(), off()
         now = time.monotonic()
+        t["shift_rpm"] = s.rev_limit_ratio * self.redline.update(t, now)  # also read by shift_lights()
         if s.enable_gear_shift or s.enable_gear_shift_brake:
             self.anim.arm_shift(t, s, now)
         return self.L2(t, s, now), self.R2(t, s, now)
@@ -226,7 +278,7 @@ class TriggerEffects:
         if idle is not None:
             return idle
 
-        # 3. Rev limiter buzz - rpm at/over rev_limit_ratio, or handbrake-burnout
+        # 3. Rev limiter buzz - rpm at/over the shift point, or handbrake-burnout
         rev = self.anim.rev_buzz(t, s, now)
         if rev:
             return rev

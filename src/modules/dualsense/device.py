@@ -22,9 +22,12 @@ VENDOR_ID = 0x054C
 PRODUCT_IDS = (0x0CE6, 0x0DF2)  # DualSense, DualSense Edge
 TRIG_FLAGS = 0x04 | 0x08  # valid_flag0: right + left trigger
 
-# Output report layout per transport: report id, flag byte, right/left trigger offsets, size.
-USB = {"rid": 0x02, "flags": 1, "r": 11, "l": 22, "size": 64, "bt": False}
-BT = {"rid": 0x31, "flags": 2, "r": 12, "l": 23, "size": 78, "bt": True}
+# Output report layout per transport: report id, valid_flag0/1/2, triggers, mic LED, LED dimming, player LEDs, lightbar.
+USB = {"rid": 0x02, "flags": 1, "flags1": 2, "flags2": 39, "r": 11, "l": 22, "mic": 9, "dim": 43, "leds": 44,
+       "rgb": 45, "size": 64, "bt": False}
+BT = {k: v + 1 if isinstance(v, int) else v for k, v in USB.items()}  # the same block, one byte later
+BT.update(rid=0x31, size=78, bt=True)
+LIGHT_FLAGS, MIC_FLAG, DIM_FLAG = 0x04 | 0x10, 0x01, 0x01  # valid_flag1: lightbar + player LEDs, mic; flag2: dimming
 _BT_CRC_SEED = zlib.crc32(b"\xA2")  # BT reports are CRC'd over 0xA2 + the first 74 bytes
 
 # Windows hidapi gives USB DualSenses no serial; we read the BT MAC once per path (feature report 0x09).
@@ -33,8 +36,9 @@ _mac_cache: dict[bytes, str] = {}
 _mac_cache_lock = threading.Lock()
 
 
-def report(lay, left, right):
-    """One output report that sets both triggers. Frames are (mode, params) from adaptive_trigger."""
+def report(lay, left, right, lights=(None, None)):
+    """One output report that sets both triggers. Frames are (mode, params) from adaptive_trigger.
+    lights = ((r, g, b, player_leds, dimming) or None, mic on or None); None leaves that light as it is."""
     buf = bytearray(lay["size"])
     buf[0] = lay["rid"]
     if lay["bt"]:
@@ -43,6 +47,15 @@ def report(lay, left, right):
     for pos, (mode, params) in ((lay["r"], right), (lay["l"], left)):
         buf[pos] = mode
         buf[pos + 1:pos + 1 + len(params)] = params[:10]
+    shift, mic = lights
+    if shift:
+        buf[lay["flags1"]] |= LIGHT_FLAGS
+        buf[lay["flags2"]] |= DIM_FLAG
+        buf[lay["rgb"]:lay["rgb"] + 3] = bytes(shift[:3])
+        buf[lay["leds"]], buf[lay["dim"]] = shift[3], shift[4]
+    if mic is not None:
+        buf[lay["flags1"]] |= MIC_FLAG
+        buf[lay["mic"]] = int(mic)
     if lay["bt"]:
         struct.pack_into("<I", buf, 74, zlib.crc32(memoryview(buf)[:74], _BT_CRC_SEED))
     return buf
@@ -153,6 +166,7 @@ class DualSense:
         self._lock = threading.Lock()  # the queued frames
         self._write_lock = threading.Lock()  # one writer at a time: trigger reports and the haptics stream
         self._left = self._right = off()
+        self._lights = (None, None)
         self._dirty = False
         self._running = False
         self._thread = None
@@ -200,6 +214,12 @@ class DualSense:
     def set(self, left, right):
         with self._lock:
             self._left, self._right, self._dirty = left, right, True
+        self._wake.set()
+
+    def set_lights(self, lights):
+        """See report(); sent with the next trigger frame."""
+        with self._lock:
+            self._lights, self._dirty = lights, True
         self._wake.set()
 
     def set_reconnect_enabled(self, enabled):
@@ -356,11 +376,11 @@ class DualSense:
                 continue
 
             with self._lock:
-                dirty, left, right = self._dirty, self._left, self._right
+                dirty, left, right, lights = self._dirty, self._left, self._right, self._lights
                 self._dirty = False
             if dirty:
                 try:
-                    n = self._write(report(self.lay, left, right))
+                    n = self._write(report(self.lay, left, right, lights))
                 except Exception as e:
                     if not persistent:
                         self._disconnect(f"write failed: {e}")

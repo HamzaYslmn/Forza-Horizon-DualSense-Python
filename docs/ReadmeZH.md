@@ -214,7 +214,7 @@ cmd /c "start /MIN /D C:\您的路径\Forza-Horizon-DualSense-Python\src uv run 
 
 所有的效果（刹车力度、ABS 震动、换挡冲击、红线震动等）都可以在**程序的设置（Settings）页面**中进行调校或关闭，不需要手动编辑任何文件。修改将在下次启动程序时生效。
 
-> ⚠️ 红线限速器效果是根据 `rpm / max_rpm` 比例触发的，而不是固定的 RPM。不同车型的红线比例各不相同，因此可能需要根据车型做出细微调校。
+> 红线按车自动学习（全油门时 Forza 切断动力的转速），因此红线震动和换挡灯无需按车调校。
 
 ---
 
@@ -267,6 +267,10 @@ src/
 ## 🙏 赞助与致谢
 
 由 **[HamzaYslmn](https://github.com/HamzaYslmn)** 开发完成。
+
+### 🤝 [贡献者](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/graphs/contributors)
+
+- **[TiansuoLi](https://github.com/TiansuoLi)** — 换挡灯、ABS 灯与红线检测（[#87](https://github.com/HamzaYslmn/Forza-Horizon-DualSense-Python/pull/87)）。谢谢！
 
 ### 💛 赞助者
 

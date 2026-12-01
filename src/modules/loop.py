@@ -5,7 +5,7 @@ import time
 from modules.dualsense.adaptive_trigger import off
 from modules.dualsense.haptics import Haptics
 from modules.forzahorizon import GameWatcher, TriggerEffects, parse_packet
-from modules.forzahorizon.trigger_effects import max_abs
+from modules.forzahorizon.trigger_effects import abs_active, max_abs, shift_lights
 
 log = logging.getLogger("fhds")
 
@@ -17,6 +17,7 @@ def run(ds, listener, s, stop_event):
     watcher = GameWatcher(s.game_process_name_contains, s.game_poll_interval_s)
     haptics = None  # Haptics while switched on; a new one each time, so a stopped one's threads just end
     prev = None
+    prev_lights = (None, None)
     last_pkt = time.monotonic()
     last_log = 0.0
     pkt_count = 0
@@ -79,6 +80,11 @@ def run(ds, listener, s, stop_event):
                     prev = (left, right)
                 except Exception as e:  # HID write can fail on disconnect; the reconnect logic retries
                     log.debug("ds.set failed: %s", e)
+            lights = (shift_lights(t, now, s.light_brightness) if s.enable_shift_lights else None,
+                      t["on"] and abs_active(t, s) if s.enable_abs_light else None)
+            if lights != prev_lights:
+                ds.set_lights(lights)
+                prev_lights = lights
 
             if now - last_log >= 1.0:
                 last_log = now

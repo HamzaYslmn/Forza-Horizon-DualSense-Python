@@ -97,6 +97,7 @@ class DSXClient:
 
     # DSX owns the controller (reconnects, which one): the rest of the DualSense surface is a no-op here,
     # so the settings screens can call it either way.
+    def set_lights(self, lights): pass  # the lights belong to DSX too
     def set_reconnect_enabled(self, enabled): pass
     def set_reconnect_interval(self, interval_s): pass
     def set_selection(self, lock_serial): pass

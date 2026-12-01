@@ -55,9 +55,10 @@ class Settings:
     throttle_wall_release_at: int = 200       # hysteresis exit byte. DO NOT CHANGE
 
     # MARK: R2 rev limiter
-    # Vibrates when rpm/max_rpm exceeds the ratio; brief hold smooths rpm bounce.
+    # Vibrates from the shift point (rev_limit_ratio of the redline learned per car), where the shift lights
+    # blink too; brief hold smooths rpm bounce.
     enable_rev_limiter: bool = True
-    rev_limit_ratio: float = 0.93             # fraction of max_rpm to fire at
+    rev_limit_ratio: float = 0.93             # shift point: share of the learned redline
     rev_limit_freq: int = 30                  # distinct from gravel/dirt drift (15/45 Hz)
     rev_limit_amp: int = 12                   # stronger than any drift surface so the warning stands out
     rev_limit_hold_ms: float = 120.0          # min on-time per trigger
@@ -101,6 +102,11 @@ class Settings:
     # Soft lock: falls back to first-found if the locked one is missing.
     # USB and BT report different serials for the same controller.
     controller_lock_serial: str = ""
+
+    # MARK: Lights
+    enable_shift_lights: bool = True          # lightbar + player LEDs follow the revs
+    enable_abs_light: bool = True             # mic LED while ABS works
+    light_brightness: int = 30                # %: lightbar color scaled, player LEDs bright/medium/dim
 
     # MARK: Haptics (USB and Bluetooth): the game's sound (the engine) on the controller's actuators
     enable_haptics: bool = False              # global: the Default profile's reset must not switch it off

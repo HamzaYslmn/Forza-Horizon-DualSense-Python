@@ -23,6 +23,12 @@ TRIGGER_CONTROLS = [
 
 # Shown under the trigger switches on the Controls tab.
 CONTROL_SECTIONS = [
+    ("Lights", [
+        ("enable_shift_lights", "Shift lights", None, None,
+         "The lightbar turns from green to red as the revs climb, "
+         "the player LEDs fill up like a rev bar, and both blink at the limiter."),
+        ("enable_abs_light", "ABS light", None, None, "The mic LED lights up while ABS works."),
+    ]),
     ("Haptics", [
         ("enable_haptics", "Engine sound on the controller", None, None,
          "Feel the game's sound through the controller while racing. When Forza vibrates, you feel Forza instead."),
@@ -58,7 +64,8 @@ SETTING_SECTIONS = [
         ("abs_amp", "Rumble strength", 0, 255, ""),
     ]),
     ("Redline (rev limiter) buzz", [
-        ("rev_limit_ratio", "Fire near redline at", 0.0, 1.0, ""),
+        ("rev_limit_ratio", "Shift point (share of redline)", 0.0, 1.0,
+         "The redline is learned per car (where Forza cuts power). The buzz and the shift lights' blink start here."),
         ("rev_limit_freq", "Buzz speed (Hz)", 0, 255, ""),
         ("rev_limit_amp", "Buzz strength", 0, 255, ""),
         ("rev_limit_hold_ms", "Buzz hold time (ms)", 0.0, 1000.0, ""),
@@ -69,6 +76,9 @@ SETTING_SECTIONS = [
         ("gear_shift_freq", "Thump speed (Hz)", 0, 255, ""),
         ("gear_shift_amp", "Thump strength", 0, 255, ""),
         ("gear_shift_duration_ms", "Thump length (ms)", 0.0, 2000.0, ""),
+    ]),
+    ("Lights", [
+        ("light_brightness", "Light brightness (%)", 0, 100, ""),
     ]),
     ("Haptics", [
         ("haptics_engine_gain", "Engine sound strength (%)", 0, 500,
