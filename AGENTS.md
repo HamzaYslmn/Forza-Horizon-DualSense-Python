@@ -26,7 +26,7 @@ In game: Settings -> HUD and Gameplay -> Data Out ON, IP `127.0.0.1`, port `5300
 
 | trigger | result |
 |---|---|
-| push with `prerelease` in the commit subject, or the Run workflow button | prerelease at the next patch (latest `v1.6.2` -> `v1.6.3`), also uploaded to the rolling `v999.0.0` prerelease |
+| push with `prerelease` in the commit subject, or the Run workflow button | prerelease at `src/pyproject.toml`'s version if it's ahead of the latest stable (`2.0.0` over `v1.6.2` -> `v2.0.0`), else the next patch; also uploaded to the rolling `v999.0.0` prerelease |
 | push to `main` with `release vX.Y.Z` in the subject, or a `vX.Y.Z` tag | stable `vX.Y.Z` |
 
 The workflow sets `version` in `src/pyproject.toml` from the tag. Stable bundles update from `releases/latest`, prerelease bundles

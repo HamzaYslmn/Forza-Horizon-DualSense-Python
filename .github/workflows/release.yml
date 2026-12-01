@@ -3,8 +3,8 @@ name: release
 # Triggers:
 #   - tag vX.Y.Z                              -> stable vX.Y.Z
 #   - commit msg contains "release vX.Y.Z"    -> stable vX.Y.Z
-#   - commit msg contains "prerelease"        -> prerelease at (latest stable + patch)
-#   - manual workflow_dispatch                -> prerelease at (latest stable + patch)
+#   - commit msg contains "prerelease"        -> prerelease at src/pyproject.toml's version if it's ahead of
+#     or manual workflow_dispatch                the latest stable, else at (latest stable + patch)
 
 on:
   push:
@@ -43,11 +43,16 @@ jobs:
             # explicit "release vX.Y.Z" commit -> stable
             tag="${BASH_REMATCH[1]}"; prerelease=false; title="$tag"
           elif [[ "$msg" == *prerelease* || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            # prerelease -> next patch above the latest published stable release
+            # prerelease -> pyproject's version when it's ahead of the latest stable (a bump), else the next patch
             base=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name 2>/dev/null || true)
             base="${base:-v0.0.0}"
-            IFS='.' read -r maj min pat <<< "${base#v}"
-            tag="v${maj}.${min}.$((pat + 1))"
+            want=$(sed -n 's/^version = "\(.*\)"/\1/p' src/pyproject.toml)
+            if [[ "$want" != "${base#v}" && $(printf '%s\n' "${base#v}" "$want" | sort -V | tail -1) == "$want" ]]; then
+              tag="v$want"
+            else
+              IFS='.' read -r maj min pat <<< "${base#v}"
+              tag="v${maj}.${min}.$((pat + 1))"
+            fi
             prerelease=true; title="🧪 ${tag} - Prerelease"
           fi
 
