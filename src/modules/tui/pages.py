@@ -325,23 +325,13 @@ class ProfilesTab(Vertical):
 
 class LangTab(VerticalScroll):
     def compose(self) -> ComposeResult:
-        yield ListView(id="lang-list")
-        yield Label(t("Restart the app to apply your choice."), id="lang-note", classes="hint")
-
-    def on_mount(self):
-        self._refresh()
-
-    def _refresh(self):
-        lv = self.query_one("#lang-list", ListView)
-        lv.clear()
-        for code, name in available():
-            mark = f"  [dim]({t('active')})[/]" if code == self.app.settings.language else ""
-            lv.append(ListItem(Static(f"{name}{mark}", markup=True), name=code))
+        yield ListView(*(ListItem(Static(f"{name}  [dim]({t('active')})[/]" if code == self.app.settings.language
+                                         else name, markup=True), name=code) for code, name in available()))
+        yield Label(t("Changes apply right away."), classes="hint")
 
     def on_list_view_selected(self, event: ListView.Selected):
         if self.app.session.set("language", event.item.name):
-            self._refresh()
-            self.query_one("#lang-note", Label).update(t("Restart the app to apply the new language."))
+            self.app.call_later(self.app.relabel)  # on the app's queue: relabel removes this tab
 
 
 class LogsTab(Vertical):

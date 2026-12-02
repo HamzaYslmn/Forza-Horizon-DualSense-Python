@@ -1,9 +1,6 @@
-"""Русский catalog. Keys are the English source strings; a missing key shows in English."""
-# ruff: noqa: E501  (translation data: one entry per line)
-
-NAME = "Русский"
-
-STRINGS = {
+{
+  "name": "Русский",
+  "strings": {
     "L2 - Brake": "L2 - Тормоз",
     "Shift thump": "Толчок при переключении",
     "ABS rumble": "Вибрация ABS",
@@ -124,7 +121,6 @@ STRINGS = {
     "attached now": "сейчас подключён",
     "(no serial - not selectable)": "(нет серийного номера - нельзя выбрать)",
     "Available languages": "Доступные языки",
-    "Restart the app to apply the new language.": "Перезапустите приложение, чтобы применить новый язык.",
     "Level": "Уровень",
     "pause": "пауза",
     "clear": "очистить",
@@ -138,7 +134,6 @@ STRINGS = {
     "Controller, updates, and app-level options.": "Геймпад, обновления и общие настройки приложения.",
     "System": "Система",
     "Language": "Язык",
-    "Restart the app to apply your choice.": "Перезапустите приложение, чтобы применить выбор.",
     "Live application output. Increase verbosity for debugging.": "Вывод приложения в реальном времени. Для отладки повысьте уровень подробности.",
     "Logs": "Логи",
     "Can't listen on {host} port {port}: the port is in use or the address isn't this PC's. Change it in the System tab.": "Не удаётся слушать {host}, порт {port}: порт занят или адрес не принадлежит этому ПК. Измените его на вкладке «Система».",
@@ -149,4 +144,6 @@ STRINGS = {
     "latched": "удерживается",
     "waiting": "ожидание",
     "Quit": "Выход",
+    "Changes apply right away.": "Изменения применяются сразу."
+  }
 }

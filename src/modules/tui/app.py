@@ -132,6 +132,13 @@ class TriggerTUI(App):
         self._status_timer = self.set_interval(1.0, self.refresh_status)
         self.call_after_refresh(self.session.start)
 
+    async def relabel(self):
+        """After a language change: rebuild every tab in the new language, back on the Language tab."""
+        await self.recompose()
+        self.query_one(TabbedContent).active = "tab-lang"
+        self.refresh_status()
+        self.refresh_profile()
+
     def on_unmount(self):
         self.tearing_down = True  # backend shutdown logs; those records must not reach unmounted widgets
         self._status_timer.stop()

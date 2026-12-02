@@ -54,7 +54,7 @@ in it (`preferences.apply_update_check`). `ZUV_AUTO_UPDATE=1|0` overrides the to
 | backend start / stop / hot-swap, saving a setting | `src/modules/session.py` (shared by GUI, TUI, `--headless`) |
 | what a settings screen shows | `src/modules/config/schema.py` (shared by GUI and TUI) |
 | UI | `src/modules/gui/` (Qt) and `src/modules/tui/` (Textual): each `app.py` + `pages.py` + `widgets.py` |
-| add or translate a language | `src/lang/<code>.py` with `NAME` + `STRINGS` |
+| add or translate a language | `src/lang/<code>.json` (`name` + `strings`, keyed by English); from `src`: `python -m lang [code]` syncs them with the code (new strings as blanks, a new code makes its file); the Language tab switches live |
 | CLI / startup | `src/main.py` |
 
 Frame: `UDP 5300 -> parse_packet -> TriggerEffects.update -> (left, right) -> DualSense.set (on change only)`.

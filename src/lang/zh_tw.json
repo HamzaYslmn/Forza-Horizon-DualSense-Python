@@ -1,9 +1,6 @@
-"""繁體中文（台灣） catalog. Keys are the English source strings; a missing key shows in English."""
-# ruff: noqa: E501  (translation data: one entry per line)
-
-NAME = "繁體中文（台灣）"
-
-STRINGS = {
+{
+  "name": "繁體中文（台灣）",
+  "strings": {
     "L2 - Brake": "L2 - 煞車",
     "Shift thump": "換檔衝擊",
     "ABS rumble": "ABS 震動",
@@ -124,7 +121,6 @@ STRINGS = {
     "attached now": "目前已連接",
     "(no serial - not selectable)": "（無序號 - 無法選擇）",
     "Available languages": "可用語言",
-    "Restart the app to apply the new language.": "重新啟動應用程式以套用新語言。",
     "Level": "等級",
     "pause": "暫停",
     "clear": "清除",
@@ -138,7 +134,6 @@ STRINGS = {
     "Controller, updates, and app-level options.": "手把、更新與應用程式層級選項。",
     "System": "系統",
     "Language": "語言",
-    "Restart the app to apply your choice.": "重新啟動應用程式以套用你的選擇。",
     "Live application output. Increase verbosity for debugging.": "應用程式即時輸出。除錯時可提高詳細程度。",
     "Logs": "日誌",
     "Can't listen on {host} port {port}: the port is in use or the address isn't this PC's. Change it in the System tab.": "無法在 {host} 的連接埠 {port} 上監聽：連接埠被占用，或該位址不屬於本機。請在系統分頁中修改。",
@@ -149,4 +144,6 @@ STRINGS = {
     "latched": "保持中",
     "waiting": "等待中",
     "Quit": "離開",
+    "Changes apply right away.": "變更會立即生效。"
+  }
 }

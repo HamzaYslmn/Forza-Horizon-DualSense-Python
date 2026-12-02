@@ -1,9 +1,6 @@
-"""Deutsch catalog. Keys are the English source strings; a missing key shows in English."""
-# ruff: noqa: E501  (translation data: one entry per line)
-
-NAME = "Deutsch"
-
-STRINGS = {
+{
+  "name": "Deutsch",
+  "strings": {
     "L2 - Brake": "L2 - Bremse",
     "Shift thump": "Schaltruck",
     "ABS rumble": "ABS-Vibration",
@@ -124,7 +121,6 @@ STRINGS = {
     "attached now": "jetzt verbunden",
     "(no serial - not selectable)": "(keine Seriennummer - nicht auswählbar)",
     "Available languages": "Verfügbare Sprachen",
-    "Restart the app to apply the new language.": "Starten Sie die App neu, um die neue Sprache zu übernehmen.",
     "Level": "Stufe",
     "pause": "Pause",
     "clear": "Leeren",
@@ -138,7 +134,6 @@ STRINGS = {
     "Controller, updates, and app-level options.": "Controller, Updates und App-Optionen.",
     "System": "System",
     "Language": "Sprache",
-    "Restart the app to apply your choice.": "Starten Sie die App neu, um Ihre Auswahl zu übernehmen.",
     "Live application output. Increase verbosity for debugging.": "Live-Ausgabe der App. Erhöhen Sie zur Fehlersuche die Ausführlichkeit.",
     "Logs": "Protokoll",
     "Can't listen on {host} port {port}: the port is in use or the address isn't this PC's. Change it in the System tab.": "Kann nicht auf {host} Port {port} hören: Der Port ist belegt oder die Adresse gehört nicht zu diesem PC. Ändern Sie sie im System-Tab.",
@@ -149,4 +144,6 @@ STRINGS = {
     "latched": "gehalten",
     "waiting": "wartet",
     "Quit": "Beenden",
+    "Changes apply right away.": "Änderungen gelten sofort."
+  }
 }

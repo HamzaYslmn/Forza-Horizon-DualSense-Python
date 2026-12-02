@@ -301,15 +301,8 @@ class LanguagePage(Page):
         self.list = QListWidget()
         self.list.setMinimumHeight(320)
         card.box.addWidget(self.list)
-        self.note = W.label("", "warn", wrap=True)
-        card.box.addWidget(self.note)
         self.column.addWidget(card)
         self.column.addStretch()
-        self.refresh()
-        self.list.itemClicked.connect(self.pick)
-
-    def refresh(self):
-        self.list.clear()
         for code, name in available():
             active = code == self.settings.language
             item = QListWidgetItem(f"{name}   ({t('active')})" if active else name)
@@ -317,14 +310,11 @@ class LanguagePage(Page):
             self.list.addItem(item)
             if active:
                 self.list.setCurrentItem(item)
+        self.list.itemClicked.connect(self.pick)
 
     def pick(self, item):
-        code = item.data(Qt.UserRole)
-        if code == self.settings.language:
-            return
-        self.app.set("language", code)
-        self.refresh()
-        self.note.setText(t("Restart the app to apply the new language."))
+        if self.app.session.set("language", item.data(Qt.UserRole)):
+            QTimer.singleShot(0, self.app.relabel)  # after this click returns: relabel deletes this page
 
 
 LEVEL_COLORS = {"DEBUG": W.FAINT, "INFO": "#d4d4d8", "WARNING": W.YELLOW, "ERROR": W.RED, "CRITICAL": W.RED}
@@ -384,6 +374,6 @@ NAV = [
     ("Profiles", "Save and switch named snapshots of your settings.", ProfilesPage),
     ("Settings", "All changes save instantly.", SettingsPage),
     ("System", "Controller, updates, and app-level options.", SystemPage),
-    ("Language", "Restart the app to apply your choice.", LanguagePage),
+    ("Language", "Changes apply right away.", LanguagePage),
     ("Logs", "Live application output. Increase verbosity for debugging.", LogsPage),
 ]
