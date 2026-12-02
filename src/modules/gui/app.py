@@ -259,11 +259,24 @@ class TriggerGUI(QMainWindow):
         tray = QSystemTrayIcon(icon, self)
         tray.setToolTip("FH DualSense")
         self._tray_menu = QMenu()  # kept on self: a menu without an owner gets garbage-collected
-        self._tray_menu.addAction(t("Show"), self.show_window)
-        self._tray_menu.addAction(t("Quit"), self.close)
+        self._fill_tray_menu()
         tray.setContextMenu(self._tray_menu)
         tray.activated.connect(lambda reason: reason == QSystemTrayIcon.Trigger and self.show_window())
         return tray
+
+    def _fill_tray_menu(self):
+        self._tray_menu.clear()
+        self._tray_menu.addAction(t("Show"), self.show_window)
+        self._tray_menu.addAction(t("Quit"), self.close)
+
+    def relabel(self):
+        """After a language change: rebuild the window in the new language, back on the same page."""
+        page = self._nav.checkedId()
+        self._nav.deleteLater()  # parented to the window, so _build's new group doesn't replace it
+        self._loaders.clear()  # their widgets go with the old pages
+        self._build()
+        self._nav.button(page).click()
+        self._fill_tray_menu()
 
     def resizeEvent(self, event):
         self.pills.setDirection(QBoxLayout.LeftToRight if event.size().width() >= 860 else QBoxLayout.TopToBottom)

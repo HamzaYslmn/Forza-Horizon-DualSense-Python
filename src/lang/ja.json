@@ -1,9 +1,6 @@
-"""日本語 catalog. Keys are the English source strings; a missing key shows in English."""
-# ruff: noqa: E501  (translation data: one entry per line)
-
-NAME = "日本語"
-
-STRINGS = {
+{
+  "name": "日本語",
+  "strings": {
     "L2 - Brake": "L2 - ブレーキ",
     "Shift thump": "シフトショック",
     "ABS rumble": "ABS 振動",
@@ -124,7 +121,6 @@ STRINGS = {
     "attached now": "現在接続中",
     "(no serial - not selectable)": "（シリアルなし - 選択不可）",
     "Available languages": "利用可能な言語",
-    "Restart the app to apply the new language.": "新しい言語を適用するにはアプリを再起動してください。",
     "Level": "レベル",
     "pause": "一時停止",
     "clear": "クリア",
@@ -138,7 +134,6 @@ STRINGS = {
     "Controller, updates, and app-level options.": "コントローラー、アップデート、アプリ全体のオプション。",
     "System": "システム",
     "Language": "言語",
-    "Restart the app to apply your choice.": "選択を反映するにはアプリを再起動してください。",
     "Live application output. Increase verbosity for debugging.": "アプリのリアルタイム出力。デバッグ時は詳細度を上げてください。",
     "Logs": "ログ",
     "Can't listen on {host} port {port}: the port is in use or the address isn't this PC's. Change it in the System tab.": "{host} のポート {port} で受信できません：ポートが使用中か、このPCのアドレスではありません。システムタブで変更してください。",
@@ -149,4 +144,6 @@ STRINGS = {
     "latched": "保持中",
     "waiting": "待機中",
     "Quit": "終了",
+    "Changes apply right away.": "変更はすぐに反映されます。"
+  }
 }

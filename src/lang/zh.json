@@ -1,9 +1,6 @@
-"""中文 catalog. Keys are the English source strings; a missing key shows in English."""
-# ruff: noqa: E501  (translation data: one entry per line)
-
-NAME = "中文"
-
-STRINGS = {
+{
+  "name": "中文",
+  "strings": {
     "L2 - Brake": "L2 - 刹车",
     "Shift thump": "换挡冲击",
     "ABS rumble": "ABS 震动",
@@ -124,7 +121,6 @@ STRINGS = {
     "attached now": "当前已连接",
     "(no serial - not selectable)": "（无序列号 - 无法选择）",
     "Available languages": "可用语言",
-    "Restart the app to apply the new language.": "重启应用以应用新语言。",
     "Level": "级别",
     "pause": "暂停",
     "clear": "清除",
@@ -138,7 +134,6 @@ STRINGS = {
     "Controller, updates, and app-level options.": "手柄、更新和应用级选项。",
     "System": "系统",
     "Language": "语言",
-    "Restart the app to apply your choice.": "重启应用以应用你的选择。",
     "Live application output. Increase verbosity for debugging.": "应用的实时输出。调试时可提高详细程度。",
     "Logs": "日志",
     "Can't listen on {host} port {port}: the port is in use or the address isn't this PC's. Change it in the System tab.": "无法在 {host} 的端口 {port} 上监听：端口被占用，或该地址不属于本机。请在系统标签页中修改。",
@@ -149,4 +144,6 @@ STRINGS = {
     "latched": "保持中",
     "waiting": "等待中",
     "Quit": "退出",
+    "Changes apply right away.": "更改会立即生效。"
+  }
 }

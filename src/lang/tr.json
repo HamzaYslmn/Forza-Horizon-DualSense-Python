@@ -1,9 +1,6 @@
-"""Türkçe catalog. Keys are the English source strings; a missing key shows in English."""
-# ruff: noqa: E501  (translation data: one entry per line)
-
-NAME = "Türkçe"
-
-STRINGS = {
+{
+  "name": "Türkçe",
+  "strings": {
     "L2 - Brake": "L2 - Fren",
     "Shift thump": "Vites darbesi",
     "ABS rumble": "ABS titreşimi",
@@ -124,7 +121,6 @@ STRINGS = {
     "attached now": "şu an bağlı",
     "(no serial - not selectable)": "(seri numarası yok - seçilemez)",
     "Available languages": "Mevcut diller",
-    "Restart the app to apply the new language.": "Yeni dili uygulamak için uygulamayı yeniden başlatın.",
     "Level": "Seviye",
     "pause": "duraklat",
     "clear": "temizle",
@@ -138,7 +134,6 @@ STRINGS = {
     "Controller, updates, and app-level options.": "Kumanda, güncellemeler ve uygulama seçenekleri.",
     "System": "Sistem",
     "Language": "Dil",
-    "Restart the app to apply your choice.": "Seçiminizi uygulamak için uygulamayı yeniden başlatın.",
     "Live application output. Increase verbosity for debugging.": "Uygulamanın canlı çıktısı. Hata ayıklamak için ayrıntı düzeyini artırın.",
     "Logs": "Loglar",
     "Can't listen on {host} port {port}: the port is in use or the address isn't this PC's. Change it in the System tab.": "{host} adresinde {port} portu dinlenemiyor: port kullanımda ya da adres bu bilgisayara ait değil. Sistem sekmesinden değiştirin.",
@@ -149,4 +144,6 @@ STRINGS = {
     "latched": "kalıcı",
     "waiting": "bekleniyor",
     "Quit": "Çıkış",
+    "Changes apply right away.": "Değişiklikler hemen uygulanır."
+  }
 }
